@@ -112,12 +112,18 @@ def map_span(span: tuple[int, int], convert: Callable[[int], int]) -> tuple[int,
     return lo, max(lo, hi)
 
 
+INTERRUPTED = "Interrupted (Ctrl-C). Nothing new was started; calls already sent finish and are saved for next time."
+
+
 def run_groups(groups: list[list[T]], work: Callable[[T], dict], *, workers: int,
                on_result: Callable[[dict], None]) -> str | None:
     """Run each group's first item alone so it writes the prompt cache, then the rest in parallel.
 
-    Returns why the run stopped early (budget spent, or an error that would
-    repeat), or None when every item ran. `work` handles per-item errors.
+    Returns why the run stopped early (budget spent, an error that would
+    repeat, or Ctrl-C), or None when every item ran. `work` handles per-item
+    errors. After Ctrl-C, queued items never start and the caller gets
+    control back at once to write its report; calls already in flight finish
+    in the background, and their responses are saved but not reported.
     """
     stop: list[str] = []
     lock = threading.Lock()
@@ -138,9 +144,11 @@ def run_groups(groups: list[list[T]], work: Callable[[T], dict], *, workers: int
                 stop.append(str(err))
             return
         with lock:
-            on_result(record)
+            if INTERRUPTED not in stop:
+                on_result(record)
 
-    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+    pool = ThreadPoolExecutor(max_workers=max(1, workers))
+    try:
         for group in groups:
             if stop:
                 break
@@ -148,6 +156,11 @@ def run_groups(groups: list[list[T]], work: Callable[[T], dict], *, workers: int
             if stop:
                 break
             list(pool.map(one, group[1:]))
+    except KeyboardInterrupt:
+        with lock:
+            stop.insert(0, INTERRUPTED)
+    finally:
+        pool.shutdown(wait=INTERRUPTED not in stop, cancel_futures=True)
     return stop[0] if stop else None
 
 
@@ -369,8 +382,9 @@ def _status_line(report: dict) -> str:
 
 def _cost_line(report: dict) -> str:
     cost = report["cost"]
+    calls, saved = cost["calls"], cost["from_saved_responses"]
     line = (f"Cost: ${cost['spent_this_run_usd']:.2f} spent in this run; ${cost['cost_of_results_usd']:.2f} to produce "
-            f"all results ({cost['calls']} calls, {cost['from_saved_responses']} from saved responses).")
+            f"all results ({calls} call{'s' if calls != 1 else ''}, {saved} from saved responses).")
     if cost["unpriced_calls"]:
         line += f" {cost['unpriced_calls']} call(s) ran on a model with no known prices and aren't counted."
     if cost["latency_seconds"]:
@@ -391,12 +405,19 @@ def _header(report: dict, title: str) -> list[str]:
     ]
 
 
+def _ours(report: dict) -> str:
+    """The table row's name: bold only for a complete run."""
+    if report["complete"]:
+        return "**Scrutineer**"
+    return f"Scrutineer, {report['scored']} of {report['items']} items (incomplete)"
+
+
 def privacyqa_markdown(report: dict) -> str:
     lines = _header(report, f"PrivacyQA, {report['split']} split")
     if "scores" in report:
         s, labels = report["scores"], report["from_labels"]
         lines += ["| | Precision | Recall | F1 |", "|---|---|---|---|",
-                  f"| **Scrutineer** | {s['precision']} | {s['recall']} | **{s['f1']}** "
+                  f"| {_ours(report)} | {s['precision']} | {s['recall']} | **{s['f1']}** "
                   f"(95% CI {s['f1_ci95'][0]}–{s['f1_ci95'][1]}) |"]
         if labels["human"]:
             h = labels["human"]
@@ -418,7 +439,7 @@ def ragtruth_markdown(report: dict) -> str:
     if "response_level" in report:
         r, s = report["response_level"], report["span_level"]
         lines += ["| | Response P | Response R | Response F1 | Span P | Span R | Span F1 |", "|---|---|---|---|---|---|---|",
-                  f"| **Scrutineer** | {r['precision']} | {r['recall']} | **{r['f1']}** (95% CI {r['f1_ci95'][0]}–"
+                  f"| {_ours(report)} | {r['precision']} | {r['recall']} | **{r['f1']}** (95% CI {r['f1_ci95'][0]}–"
                   f"{r['f1_ci95'][1]}) | {s['precision']} | {s['recall']} | {s['f1']} |"]
         paper = report["paper"]
         for name in paper["response_level"]:

@@ -1,6 +1,7 @@
 import json
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 
@@ -27,7 +28,7 @@ class RoutingCaller:
         with self.lock:
             self.requests.append(request)
         reply = self.route(request)
-        if isinstance(reply, Exception):
+        if isinstance(reply, BaseException):
             raise reply
         return reply
 
@@ -117,7 +118,11 @@ class PrivacyQARunTest(unittest.TestCase):
         self.assertEqual(report["scored"], 1)
         self.assertEqual(report["not_run"], 3)
         self.assertIn("budget", report["stopped_early"])
-        self.assertIn("INCOMPLETE", (self.out / "report.md").read_text())
+        markdown = (self.out / "report.md").read_text()
+        self.assertIn("INCOMPLETE", markdown)
+        self.assertIn("| Scrutineer, 1 of 4 items (incomplete) |", markdown)
+        self.assertNotIn("**Scrutineer**", markdown)
+        self.assertIn("(1 call, 0 from saved responses)", markdown)
 
     def test_one_failed_call_is_recorded_and_the_run_goes_on(self):
         def flaky(request):
@@ -138,6 +143,15 @@ class PrivacyQARunTest(unittest.TestCase):
         self.assertEqual(report["scored"], 0)
         self.assertEqual(report["stopped_early"], "bad credentials")
         self.assertNotIn("scores", report)
+
+    def test_ctrl_c_writes_a_partial_report(self):
+        def interrupted(request):
+            return KeyboardInterrupt() if question_of(request).startswith("Do you share") else privacy_route(request)
+
+        report = evaluate.evaluate_privacyqa(Claude(RoutingCaller(interrupted)), privacy_data(), self.out, SETTINGS)
+        self.assertEqual(report["stopped_early"], evaluate.INTERRUPTED)
+        self.assertEqual((report["scored"], report["not_run"], report["complete"]), (0, 4, False))
+        self.assertIn("Interrupted (Ctrl-C)", (self.out / "report.md").read_text())
 
     def test_bad_input_becomes_an_error_record(self):
         data = privacy_data()
@@ -218,6 +232,25 @@ class HelperTest(unittest.TestCase):
         self.assertEqual(evaluate.sample_items(items, 50, 0), items)
         with self.assertRaises(InputError):
             evaluate.sample_items(items, 0, 0)
+
+    def test_ctrl_c_starts_nothing_new_and_drops_late_results(self):
+        release, worked, seen = threading.Event(), [], []
+
+        def work(item):
+            worked.append(item)
+            if item == "a2":
+                raise KeyboardInterrupt
+            if item in ("a3", "a4"):
+                release.wait(5)  # still in flight when the run returns
+            return {"id": item}
+
+        stopped = evaluate.run_groups([["a1", "a2", "a3", "a4"], ["b1"]], work, workers=1, on_result=seen.append)
+        self.assertEqual(stopped, evaluate.INTERRUPTED)
+        release.set()
+        time.sleep(0.2)  # let a call that was in flight finish
+        self.assertEqual(seen, [{"id": "a1"}])
+        self.assertNotIn("b1", worked)
+        self.assertNotIn("a4", worked)  # queued, so cancelled: with one worker, a3 is the most that can be in flight
 
     def test_group_by_keeps_first_seen_order(self):
         self.assertEqual(evaluate.group_by(["b1", "a1", "b2", "a2"], lambda s: s[0]), [["b1", "b2"], ["a1", "a2"]])

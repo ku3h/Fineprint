@@ -109,7 +109,8 @@ Each claim comes back with its verdict, the words that aren't supported and the 
   one declines. The model that answered is always recorded.
 - Responses are saved in `runs/cache`, so asking the same thing twice costs nothing. `--no-cache` turns that off.
 - Exit codes: 0 done (or the draft passed), 1 the draft needs attention, 2 bad input or setup, 3 an API problem or the
-  budget ran out.
+  budget ran out, 130 stopped with Ctrl-C. A benchmark run stopped with Ctrl-C starts nothing new and still writes its
+  report.
 
 ## Reproduce the numbers
 

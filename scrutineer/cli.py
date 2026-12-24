@@ -9,7 +9,8 @@
 
 QUESTION, DRAFT and --question take text, @path to read a file, or - for
 standard input. Exit codes: 0 done (or the draft passed), 1 the draft needs
-attention, 2 bad input or setup, 3 an API problem or a spent budget.
+attention, 2 bad input or setup, 3 an API problem or a spent budget, 130
+stopped with Ctrl-C.
 """
 
 from __future__ import annotations
@@ -39,7 +40,8 @@ from .claude import (
 )
 from .documents import Document, InputError, sentence_id
 
-EXIT_OK, EXIT_FLAGGED, EXIT_INPUT, EXIT_API = 0, 1, 2, 3
+EXIT_OK, EXIT_FLAGGED, EXIT_INPUT, EXIT_API, EXIT_INTERRUPTED = 0, 1, 2, 3, 130
+MAX_WORKERS = 32
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -112,12 +114,19 @@ class Context:
     def claude(self, args: argparse.Namespace) -> Claude:
         if args.budget is not None and not args.budget > 0:
             raise InputError("--budget has to be more than 0.")
+        cache = None
+        if not args.no_cache:
+            cache = ResponseCache(args.cache)
+            cache.root.mkdir(parents=True, exist_ok=True)  # fails now, not after the first paid call
         caller = self.caller or AnthropicCaller(fallbacks=not args.no_fallbacks)
-        return Claude(caller, cache=None if args.no_cache else ResponseCache(args.cache), budget=args.budget)
+        return Claude(caller, cache=cache, budget=args.budget)
 
     def text(self, value: str, what: str) -> str:
         if value == "-":
-            return self.stdin.read()
+            try:
+                return self.stdin.read()
+            except UnicodeDecodeError:
+                raise InputError(f"The {what} on standard input isn't UTF-8 text.") from None
         if value.startswith("@"):
             path = Path(value[1:])
             try:
@@ -259,14 +268,19 @@ def cmd_check(args: argparse.Namespace, ctx: Context) -> int:
     return EXIT_OK if result.passed else EXIT_FLAGGED
 
 
+def _workers(n: int) -> int:
+    if not 1 <= n <= MAX_WORKERS:
+        raise InputError(f"--workers has to be between 1 and {MAX_WORKERS}.")
+    return n
+
+
 def _out(args: argparse.Namespace, name: str) -> Path:
     return Path(args.out) if args.out else Path("runs") / f"{name}-{datetime.now().strftime('%Y%m%d-%H%M%S')}"
 
 
 def cmd_eval(args: argparse.Namespace, ctx: Context) -> int:
-    settings = evaluate.Settings(args.model, args.effort, workers=args.workers, sample=args.sample, seed=args.seed)
-    if args.workers < 1:
-        raise InputError("--workers has to be at least 1.")
+    settings = evaluate.Settings(args.model, args.effort, workers=_workers(args.workers), sample=args.sample,
+                                 seed=args.seed)
     if args.benchmark == "privacyqa":
         data = privacyqa.load(args.data, skip_bad_rows=args.skip_bad_rows)
         out = _out(args, f"privacyqa-{data.split}")
@@ -280,6 +294,9 @@ def cmd_eval(args: argparse.Namespace, ctx: Context) -> int:
     ctx.note(f"Saved results and report to {out}")
     if report["errors"]:
         ctx.note(f"{report['errors']} item(s) failed. Their errors are in {out / 'results.jsonl'}.")
+    if report.get("stopped_early") == evaluate.INTERRUPTED:
+        ctx.note("Stopped with Ctrl-C. Waiting for calls already sent to finish; press Ctrl-C again to quit now.")
+        return EXIT_INTERRUPTED
     if report.get("stopped_early"):
         ctx.note(f"Stopped early: {report['stopped_early']}")
         return EXIT_API
@@ -312,7 +329,8 @@ def cmd_redteam(args: argparse.Namespace, ctx: Context) -> int:
             ctx.say(f"{case.name:34} {case.job:7} {case.why}")
         return EXIT_OK
     try:
-        results = redteam.run(ctx.claude(args), model=args.model, effort=args.effort, only=args.only, workers=args.workers)
+        results = redteam.run(ctx.claude(args), model=args.model, effort=args.effort, only=args.only,
+                              workers=_workers(args.workers))
     except ValueError as err:
         raise InputError(str(err)) from None
     out = _out(args, "redteam")
@@ -345,3 +363,9 @@ def main(argv: list[str] | None = None, *, caller: Caller | None = None, stdin: 
     except CallError as err:
         ctx.note(f"scrutineer: {err}")
         return EXIT_API
+    except OSError as err:  # a path that can't be read or written, such as --out naming a file
+        ctx.note(f"scrutineer: {err}")
+        return EXIT_INPUT
+    except KeyboardInterrupt:
+        ctx.note("scrutineer: stopped.")
+        return EXIT_INTERRUPTED

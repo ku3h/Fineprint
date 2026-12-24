@@ -67,7 +67,7 @@ def claim(quote, verdict="supported", evidence=("D1:S1",), problem="", note="") 
 class FakeCaller:
     """Returns scripted responses in order and records the requests it got."""
 
-    def __init__(self, *responses: dict[str, Any] | Exception, fallbacks: bool = True) -> None:
+    def __init__(self, *responses: dict[str, Any] | BaseException, fallbacks: bool = True) -> None:
         self.responses = list(responses)
         self.requests: list[dict[str, Any]] = []
         self.fallbacks = fallbacks
@@ -77,7 +77,7 @@ class FakeCaller:
         if not self.responses:
             raise AssertionError("FakeCaller ran out of responses")
         item = self.responses.pop(0)
-        if isinstance(item, Exception):
+        if isinstance(item, BaseException):  # KeyboardInterrupt too, to act out Ctrl-C
             raise item
         return item
 

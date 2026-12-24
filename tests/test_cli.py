@@ -26,7 +26,8 @@ class CLITest(unittest.TestCase):
 
     def run_cli(self, *argv, caller=None, stdin=""):
         out, err = io.StringIO(), io.StringIO()
-        code = cli.main(list(argv), caller=caller, stdin=io.StringIO(stdin), stdout=out, stderr=err)
+        stdin = io.StringIO(stdin) if isinstance(stdin, str) else stdin
+        code = cli.main(list(argv), caller=caller, stdin=stdin, stdout=out, stderr=err)
         return code, out.getvalue(), err.getvalue()
 
     def api(self):
@@ -131,6 +132,38 @@ class CLITest(unittest.TestCase):
                 code, _, err = self.run_cli(*argv, caller=FakeCaller())
                 self.assertEqual(code, 2)
                 self.assertTrue(err.startswith("scrutineer: "))
+
+    def test_paths_stdin_and_workers_that_cannot_work_exit_2(self):
+        a_file = self.root / "taken"
+        a_file.write_text("x")
+        data = self.root / "policy_test_data.csv"
+        data.write_text(tsv(test_rows()))
+        not_utf8 = io.TextIOWrapper(io.BytesIO(b"\xff\xfe bad"), encoding="utf-8")
+        cases = [
+            (("answer", "-", *self.api()), not_utf8, "isn't UTF-8 text"),
+            (("answer", "Hi?", "--doc", str(self.policy), "--cache", str(a_file)), "", "File exists"),
+            (("eval", "privacyqa", "--data", str(data), "--out", str(a_file), "--no-cache"), "", "File exists"),
+            (("eval", "privacyqa", "--data", str(data), "--workers", "0", "--no-cache"), "", "between 1 and 32"),
+            (("redteam", "--workers", "500", "--no-cache"), "", "between 1 and 32"),
+        ]
+        for argv, stdin, words in cases:
+            with self.subTest(argv=argv[:2] + argv[-2:]):
+                caller = FakeCaller(message([text("Yes", cite(0, 1, 2))]))
+                code, _, err = self.run_cli(*argv, caller=caller, stdin=stdin)
+                self.assertEqual(code, 2, err)
+                self.assertIn(words, err)
+                self.assertEqual(caller.requests, [], "no call should be made")
+
+    def test_ctrl_c(self):
+        code, _, err = self.run_cli("answer", "Hi?", *self.api(), caller=FakeCaller(KeyboardInterrupt()))
+        self.assertEqual((code, err.strip()), (130, "scrutineer: stopped."))
+        data = self.root / "policy_test_data.csv"
+        data.write_text(tsv(test_rows()))
+        code, _, err = self.run_cli("eval", "privacyqa", "--data", str(data), "--out", str(self.root / "run"),
+                                    "--no-cache", caller=FakeCaller(KeyboardInterrupt()))
+        self.assertEqual(code, 130)
+        self.assertIn("Stopped with Ctrl-C", err)
+        self.assertIn("INCOMPLETE", (self.root / "run" / "report.md").read_text())
 
     def test_api_failures_exit_3(self):
         code, _, err = self.run_cli("answer", "Hi?", *self.api(), caller=FakeCaller(failure(fatal=True, status=401)))
