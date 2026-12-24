@@ -47,6 +47,32 @@ class PricingTest(unittest.TestCase):
                          {"input": 0, "cache_write_5m": 0, "cache_write_1h": 10, "cache_read": 0, "output": 0})
 
 
+    def test_fallback_attempts_are_each_priced_at_their_own_model(self):
+        u = {
+            "input_tokens": 412, "output_tokens": 264,
+            "iterations": [
+                {"type": "message", "model": "claude-opus-5-5", "input_tokens": 1_000_000, "output_tokens": 100_000},
+                {"type": "fallback_message", "model": "claude-opus-4-8", "input_tokens": 1_000_000, "output_tokens": 0,
+                 "cache_read_input_tokens": 1_000_000},
+            ],
+        }
+        # Opus 5.5: $4 + $2 of output; Opus 4.8: $5 input + $0.50 cache read
+        self.assertAlmostEqual(pricing.cost("claude-opus-4-8", u), 4.0 + 2.0 + 5.0 + 0.5)
+        self.assertEqual(pricing.tokens(u)["input"], 2_000_000)
+        self.assertEqual(pricing.tokens(u)["cache_read"], 1_000_000)
+
+    def test_an_attempt_on_an_unpriced_model_makes_the_cost_unknown(self):
+        u = {"iterations": [{"model": "claude-opus-5-5", "input_tokens": 10},
+                            {"model": "claude-future-9", "input_tokens": 10}]}
+        self.assertIsNone(pricing.cost("claude-opus-5-5", u))
+
+    def test_odd_iterations_fall_back_to_the_top_level_counts(self):
+        for iterations in [[], "x", [None], [1, 2]]:
+            with self.subTest(iterations=iterations):
+                u = {"input_tokens": 1_000_000, "iterations": iterations}
+                self.assertAlmostEqual(pricing.cost("claude-opus-5-5", u), 4.0)
+
+
 class RequestKeyTest(unittest.TestCase):
     def test_key_ignores_dict_order_but_not_content_or_fallbacks(self):
         a = {"model": "m", "messages": [{"role": "user", "content": "x"}]}

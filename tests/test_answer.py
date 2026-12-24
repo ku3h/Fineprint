@@ -131,6 +131,12 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(result.status, "handed_off")
         self.assertEqual(result.evidence, {(0, 0)})
 
+    def test_hand_off_reason_in_any_capitalization(self):
+        for spelled in ["Needs_Person", "NEEDS_PERSON", " needs person ", "Needs-Person"]:
+            with self.subTest(spelled=spelled):
+                block = {"type": "tool_use", "id": "t", "name": "hand_off_to_person", "input": {"reason": spelled, "note": "x"}}
+                self.assertEqual(parse_answer(message([block], stop_reason="tool_use"), self.docs).handoff_reason, "needs_person")
+
     def test_bad_hand_off_input_still_hands_off(self):
         bad = {"type": "tool_use", "id": "t", "name": "hand_off_to_person", "input": {"reason": "because", "note": 7}}
         result = parse_answer(message([bad], stop_reason="tool_use"), self.docs)

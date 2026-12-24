@@ -143,6 +143,15 @@ class ParseTest(unittest.TestCase):
         result = self.parse(claim(DRAFT[:73], "not_found", []), claim("bereavement fare", "not_found", []))
         self.assertEqual(DRAFT[slice(*result.claims[1].span)], "bereavement fare")
 
+    def test_verdicts_in_any_capitalization(self):
+        result = self.parse(
+            claim("You can apply for the bereavement fare within 90 days after your flight.", "CONTRADICTED", ["D1:S1"]),
+            claim("Just use the support form.", "Supported", ["D1:S3"]),
+            claim("Just use", "Not Found", []),
+        )
+        self.assertEqual([c.verdict for c in result.claims], ["contradicted", "supported", "not_found"])
+        self.assertFalse(any(c.downgraded for c in result.claims))
+
     def test_unknown_verdicts_and_junk_claims(self):
         result = self.parse({"quote": "Just use the support form.", "verdict": "definitely", "evidence": ["D1:S3"]}, "junk", 5)
         self.assertEqual(result.claims[0].verdict, "not_found")

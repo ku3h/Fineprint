@@ -17,7 +17,7 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-from .answer import check_documents, prepare_question
+from .answer import _enum_value, check_documents, prepare_question
 from .claude import DEFAULT_EFFORT, DEFAULT_MODEL, Claude
 from .documents import Document, InputError, clean, describe_removed, parse_sentence_id, sentence_id
 
@@ -216,7 +216,8 @@ def parse_check(response: dict[str, Any], documents: list[Document], draft: str)
             problems.append(f"claim {i} isn't an object")
             continue
         quote = raw.get("quote") if isinstance(raw.get("quote"), str) else ""
-        verdict = raw.get("verdict") if raw.get("verdict") in VERDICTS else "not_found"
+        verdict = _enum_value(raw.get("verdict"))
+        verdict = verdict if verdict in VERDICTS else "not_found"
         note = raw.get("note") if isinstance(raw.get("note"), str) else ""
         problem = raw.get("problem") if isinstance(raw.get("problem"), str) else ""
 

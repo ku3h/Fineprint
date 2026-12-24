@@ -181,6 +181,13 @@ class Answer:
         return self.cited
 
 
+def _enum_value(value: Any) -> str | None:
+    """An enum value as the schema spells it. Claude 5.5 and earlier models can change its capitalization."""
+    if not isinstance(value, str):
+        return None
+    return "_".join(value.strip().lower().replace("-", " ").split())
+
+
 def _squash(text: str) -> str:
     return " ".join(text.split())
 
@@ -221,7 +228,7 @@ def parse_answer(response: dict[str, Any], documents: list[Document]) -> Answer:
         status = "declined"
     elif handoff is not None:
         status = "handed_off"
-        reason = handoff.get("reason")
+        reason = _enum_value(handoff.get("reason"))
         handoff_reason = reason if reason in ("not_covered", "needs_person") else "not_covered"
         note = handoff.get("note")
         handoff_note = note.strip() if isinstance(note, str) else None
