@@ -99,6 +99,12 @@ class CLITest(unittest.TestCase):
         self.assertIn('Evidence D1:S1: "Refunds are available within 30 days of purchase."', out)
         self.assertIn("Why: It's 30.", out)
 
+    def test_check_explains_a_misquoted_claim(self):
+        caller = FakeCaller(message([claims_json(claim("Refunds are available within 30 days.", "supported", ["D1:S1"]))]))
+        code, out, _ = self.run_cli("check", "Refunds last forever.", *self.api(), caller=caller)
+        self.assertEqual(code, 1)
+        self.assertIn("Not in the draft:", out)
+
     def test_check_that_could_not_run_is_not_a_pass(self):
         code, out, _ = self.run_cli("check", "Anything.", *self.api(), caller=FakeCaller(message([], stop_reason="refusal")))
         self.assertEqual(code, 1)

@@ -44,7 +44,7 @@ PAPERS: dict[str, dict[str, Any]] = {
         },
     },
     "ragtruth": {
-        "source": "RAGTruth, ACL 2024 (aclanthology.org/2024.acl-long.585), Tables 5 and 6: QA test set, precision/recall/F1",
+        "source": "Niu et al., RAGTruth, ACL 2024 (aclanthology.org/2024.acl-long.585): question answering, test set, precision/recall/F1",
         "response_level": {"GPT-4-turbo, prompted": [33.2, 90.6, 45.6], "Llama-2-13B, fine-tuned": [61.6, 76.3, 68.2]},
         "span_level": {"GPT-4-turbo, prompted": [23.7, 52.0, 32.6], "Llama-2-13B, fine-tuned": [55.8, 60.8, 58.2]},
     },
@@ -338,7 +338,7 @@ def evaluate_ragtruth(claude: Claude, data: ragtruth.Dataset, out: Path, setting
         convert = to_original(result.draft, item.response)
         return {**base, "status": result.status, "flagged": not result.passed,
                 "spans": [list(map_span(s, convert)) for s in result.flagged_spans],
-                "claims": [{"quote": c.quote, "verdict": c.verdict, "downgraded": c.downgraded,
+                "claims": [{"quote": c.quote, "verdict": c.verdict, "downgraded": c.downgraded, "in_draft": c.span is not None,
                             "evidence": [sentence_id(d + 1, s + 1) for d, s in c.evidence]} for c in result.claims],
                 "model": result.model, "fallback": result.fallback, "problems": list(result.problems),
                 "warnings": warnings, "cost_usd": reply.cost, "cached": reply.cached, "seconds": reply.seconds}

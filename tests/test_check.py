@@ -77,6 +77,12 @@ class FindSpanTest(unittest.TestCase):
         self.assertIsNone(find_span(text, "yes", 4, 6, anywhere=False))
         self.assertEqual(find_span("Refunds Are Final", "refunds are final"), (0, 17))
 
+    def test_curly_and_straight_quotes_and_dashes_match(self):
+        text = "We don\u2019t charge \u201cchange fees\u201d \u2014 ever."
+        self.assertEqual(find_span(text, """We don't charge "change fees" - ever."""), (0, len(text)))
+        self.assertEqual(find_span("It's fine", "It\u2019s fine"), (0, 9))
+        self.assertIsNone(find_span("dont", "don't"))
+
     def test_regex_characters_are_literal_and_empty_needles_match_nothing(self):
         self.assertEqual(find_span("costs $5 (or more).", "$5 (or more)."), (6, 19))
         self.assertIsNone(find_span("anything", "  "))
@@ -128,6 +134,13 @@ class ParseTest(unittest.TestCase):
         self.assertIsNone(only.span)
         self.assertIsNone(only.problem_span)
         self.assertEqual(result.flagged_spans, [])
+        self.assertIn("claim 1's words aren't in the draft", result.problems)
+
+    def test_a_supported_verdict_on_words_the_draft_lacks_cannot_pass(self):
+        draft = "Refunds are available for completed travel."
+        result = self.parse(claim("Refunds for completed travel are not available.", "supported", ["D1:S2"]), draft=draft)
+        self.assertEqual(result.claims[0].verdict, "not_found")
+        self.assertFalse(result.passed)
         self.assertIn("claim 1's words aren't in the draft", result.problems)
 
     def test_problem_words_outside_the_claim_fall_back_to_the_claim(self):

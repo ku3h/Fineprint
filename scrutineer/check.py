@@ -123,10 +123,21 @@ def build_check_request(
     }
 
 
+# Characters a quote can come back with in place of the draft's own: curly or
+# straight quotes, and the different dashes.
+_LOOKALIKES = ("'\u2018\u2019\u201b\u2032\u02bc", '"\u201c\u201d\u201e\u201f\u2033', "-\u2010\u2011\u2012\u2013\u2014\u2015\u2212")
+_LOOKALIKE_CLASS = {c: "[" + "".join(re.escape(x) for x in group) + "]" for group in _LOOKALIKES for c in group}
+
+
+def _word_pattern(word: str) -> str:
+    return "".join(_LOOKALIKE_CLASS.get(c) or re.escape(c) for c in word)
+
+
 def find_span(
     text: str, needle: str, start: int = 0, end: int | None = None, *, anywhere: bool = True
 ) -> tuple[int, int] | None:
-    """Where `needle` occurs in `text`, ignoring differences in whitespace.
+    """Where `needle` occurs in `text`, ignoring differences in whitespace and
+    between curly and straight quotes or the different dashes.
 
     Searches text[start:end] first, then (if `anywhere`) the whole text, then
     each of those again without regard to case. Returns (start, end) offsets
@@ -135,7 +146,7 @@ def find_span(
     words = needle.split()
     if not words:
         return None
-    pattern = r"\s+".join(re.escape(w) for w in words)
+    pattern = r"\s+".join(_word_pattern(w) for w in words)
     stop = len(text) if end is None else end
     ranges = [(start, stop), (0, len(text))] if anywhere else [(start, stop)]
     for flags in (0, re.IGNORECASE):
@@ -239,6 +250,8 @@ def parse_check(response: dict[str, Any], documents: list[Document], draft: str)
         span = find_span(draft, quote, cursor)
         if span is None:
             problems.append(f"claim {i}'s words aren't in the draft")
+            if verdict == "supported":
+                verdict = "not_found"  # a verdict on words the draft doesn't contain can't let it pass
         else:
             cursor = span[1]
         problem_span = None

@@ -210,7 +210,9 @@ def render_check(result: CheckResult, documents: list[Document]) -> str:
                 lines.append(f"    Unsupported: \"{result.draft[slice(*c.problem_span)]}\"")
             for d, s in c.evidence:
                 lines.append(f"    Evidence {sentence_id(d + 1, s + 1)}: \"{documents[d].sentences[s]}\"")
-            if c.downgraded:
+            if c.span is None:
+                lines.append("    Not in the draft: the checker quoted words the draft doesn't contain, so this can't pass.")
+            elif c.downgraded:
                 lines.append("    Marked not found: the checker gave no sentence to back its verdict.")
         if c.note:
             lines.append(f"    Why: {c.note}")
