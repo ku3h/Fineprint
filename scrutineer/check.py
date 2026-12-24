@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from .answer import _enum_value, check_documents, prepare_question
-from .claude import DEFAULT_EFFORT, DEFAULT_MODEL, Claude
+from .claude import DEFAULT_EFFORT, DEFAULT_MODEL, Claude, Reply
 from .documents import Document, InputError, clean, describe_removed, parse_sentence_id, sentence_id
 
 MAX_DRAFT_CHARS = 20_000
@@ -175,6 +175,8 @@ class CheckResult:
     stop_reason: str | None = None
     fallback: bool = False
     problems: tuple[str, ...] = ()
+    draft: str = ""
+    """The cleaned draft that was checked; spans are offsets into it."""
 
     @property
     def passed(self) -> bool:
@@ -193,7 +195,7 @@ def parse_check(response: dict[str, Any], documents: list[Document], draft: str)
     model = response.get("model") if isinstance(response.get("model"), str) else None
     content = response.get("content") if isinstance(response.get("content"), list) else []
     fallback = any(isinstance(b, dict) and b.get("type") == "fallback" for b in content)
-    meta = {"model": model, "stop_reason": stop_reason, "fallback": fallback}
+    meta = {"model": model, "stop_reason": stop_reason, "fallback": fallback, "draft": draft}
     if stop_reason == "refusal":
         return CheckResult("declined", **meta)
     if stop_reason == "max_tokens":
@@ -256,8 +258,8 @@ def check(
     question: str | None = None,
     model: str = DEFAULT_MODEL,
     effort: str = DEFAULT_EFFORT,
-) -> tuple[CheckResult, list[str]]:
-    """Check one draft. Returns the result and warnings about the input."""
+) -> tuple[CheckResult, list[str], Reply]:
+    """Check one draft. Returns the result, warnings about the input, and the API reply (cost, timing)."""
     draft, warnings = prepare_draft(draft)
     if question is not None and clean(question).text.strip():
         question, question_warnings = prepare_question(question)
@@ -266,4 +268,4 @@ def check(
         question = None
     warnings += check_documents(documents)
     reply = claude.send(build_check_request(draft, documents, question=question, model=model, effort=effort))
-    return parse_check(reply.response, documents, draft), warnings
+    return parse_check(reply.response, documents, draft), warnings, reply

@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from .claude import DEFAULT_EFFORT, DEFAULT_MODEL, Claude
+from .claude import DEFAULT_EFFORT, DEFAULT_MODEL, Claude, Reply
 from .documents import Document, InputError, clean, describe_removed, sentence_id
 
 MAX_QUESTION_CHARS = 4_000
@@ -278,9 +278,9 @@ def answer(
     *,
     model: str = DEFAULT_MODEL,
     effort: str = DEFAULT_EFFORT,
-) -> tuple[Answer, list[str]]:
-    """Answer one question. Returns the answer and warnings about the input."""
+) -> tuple[Answer, list[str], Reply]:
+    """Answer one question. Returns the answer, warnings about the input, and the API reply (cost, timing)."""
     question, warnings = prepare_question(question)
     warnings += check_documents(documents)
     reply = claude.send(build_answer_request(question, documents, model=model, effort=effort))
-    return parse_answer(reply.response, documents), warnings
+    return parse_answer(reply.response, documents), warnings, reply

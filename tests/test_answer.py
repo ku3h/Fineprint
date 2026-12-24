@@ -192,7 +192,9 @@ class ParseTest(unittest.TestCase):
 class AnswerTest(unittest.TestCase):
     def test_end_to_end(self):
         caller = FakeCaller(message([text("Within 30 days.", cite(0, 0, 1))]))
-        result, warnings = answer(Claude(caller), "Refund\u200b window?", [POLICY])
+        result, warnings, reply = answer(Claude(caller), "Refund\u200b window?", [POLICY])
+        self.assertFalse(reply.cached)
+        self.assertGreater(reply.cost, 0)
         self.assertEqual(result.status, "answered")
         self.assertEqual(warnings, ["Removed 1 hidden character from the question (1 invisible)."])
         self.assertEqual(caller.requests[0]["messages"][0]["content"][-1]["text"], "Customer's message:\nRefund window?")
