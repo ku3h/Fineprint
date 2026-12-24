@@ -76,6 +76,12 @@ class StandIn:
         self.server.server_close()
 
 
+class SDKPresenceTest(unittest.TestCase):
+    @unittest.skipUnless(os.environ.get("SCRUTINEER_REQUIRE_SDK") == "1", "only CI insists on the SDK")
+    def test_the_sdk_is_installed_where_it_should_be(self):
+        self.assertTrue(HAVE_SDK, "the anthropic package should be installed here, so these tests can't be skipped")
+
+
 @unittest.skipUnless(HAVE_SDK, "needs the anthropic package (CI installs it)")
 class RealSDKTest(unittest.TestCase):
     def caller(self, url, *, fallbacks=True):
