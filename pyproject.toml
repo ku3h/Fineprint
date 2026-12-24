@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "scrutineer"
+dynamic = ["version"]
+description = "Answer customers only from company documents, with citations, and check any support reply against them."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Kush Patel" }]
+requires-python = ">=3.12"
+dependencies = ["anthropic>=2.25,<3"]
+keywords = ["claude", "llm", "rag", "citations", "hallucination", "customer-support", "evaluation"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.14",
+    "Operating System :: OS Independent",
+    "Environment :: Console",
+]
+
+[project.urls]
+Repository = "https://github.com/ku3h/scrutineer"
+
+[project.scripts]
+scrutineer = "scrutineer.cli:main"
+
+[tool.setuptools]
+packages = ["scrutineer"]
+
+[tool.setuptools.dynamic]
+version = { attr = "scrutineer.__version__" }
