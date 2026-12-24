@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+
+# Downloaded datasets (fetched by scripts/fetch-data.sh, never committed)
+data/
+
+# Saved API responses and run reports (they can be large; results that matter go in the README)
+runs/
+
+# Editors and the OS
+.idea/
+.vscode/
+.DS_Store
