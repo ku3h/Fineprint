@@ -32,6 +32,7 @@ DEFAULT_MODEL = "claude-opus-5-5"
 DEFAULT_EFFORT = "medium"
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
+SIGN_IN = "Sign in with `ant auth login`, or set ANTHROPIC_API_KEY."
 
 
 class SetupError(RuntimeError):
@@ -72,8 +73,14 @@ class AnthropicCaller:
             try:
                 import anthropic
             except ImportError:
-                raise SetupError("The anthropic package isn't installed. Run: pip install -e .") from None
-            sdk = anthropic.Anthropic(max_retries=max_retries, timeout=timeout)
+                raise SetupError("The anthropic package isn't installed. Run: pip install .") from None
+            try:
+                sdk = anthropic.Anthropic(max_retries=max_retries, timeout=timeout)
+            except Exception as err:
+                problem = _call_error(err)
+                if problem is err:
+                    raise
+                raise SetupError(str(problem)) from err
         self._sdk = sdk
         self.fallbacks = fallbacks
 
@@ -83,8 +90,11 @@ class AnthropicCaller:
                 message = self._sdk.beta.messages.create(**request, betas=[FALLBACK_BETA], fallbacks="default")
             else:
                 message = self._sdk.messages.create(**request)
-        except Exception as err:  # mapped to CallError below, or re-raised
-            raise _call_error(err) from err
+        except Exception as err:  # mapped to a CallError, or re-raised as it is
+            problem = _call_error(err)
+            if problem is err:
+                raise
+            raise problem from err
         return message.to_dict()
 
 
@@ -99,7 +109,7 @@ def _call_error(err: Exception) -> Exception:
     detail = getattr(err, "message", None) or str(err)
     where = f" (request {request_id})" if request_id else ""
     if isinstance(err, anthropic.AuthenticationError):
-        return CallError(f"The API didn't accept the credentials{where}: {detail}", fatal=True, status=status)
+        return CallError(f"The API didn't accept the credentials{where}: {detail}. {SIGN_IN}", fatal=True, status=status)
     if isinstance(err, anthropic.PermissionDeniedError):
         return CallError(f"These credentials can't use this model or feature{where}: {detail}", fatal=True, status=status)
     if isinstance(err, anthropic.NotFoundError):
@@ -112,6 +122,12 @@ def _call_error(err: Exception) -> Exception:
         return CallError(f"API error {status}{where}: {detail}", fatal=False, status=status)
     if isinstance(err, anthropic.APIConnectionError):
         return CallError(f"Couldn't reach the API: {detail}", fatal=True)
+    words = str(err).lower()
+    if isinstance(err, (anthropic.AnthropicError, TypeError)) and any(
+            w in words for w in ("authentication", "credential", "api_key", "api key", "auth_token")):
+        return CallError(f"No Claude API credentials were found. {SIGN_IN}", fatal=True)
+    if isinstance(err, anthropic.AnthropicError):
+        return CallError(f"The Claude SDK reported a problem: {detail}", fatal=True)
     return err
 
 
