@@ -6,10 +6,10 @@ A company's policies are its fine print. Fineprint makes a support bot stick to 
 
 Companies are putting chatbots in front of customers, and those bots sometimes state policies the company never wrote. The company pays for it.
 
-- **Air Canada, 2024.** After his grandmother died, a customer asked the airline's website chatbot about bereavement fares. It told him he could book at the full price and apply for the bereavement discount within 90 days afterwards. The real policy didn't allow claims after travel. Air Canada argued that the chatbot was responsible for its own words. British Columbia's Civil Resolution Tribunal rejected that and ordered the airline to pay CA$812.02 (*Moffatt v. Air Canada*, 2024 BCCRT 149). [1]
+- **Air Canada, 2024 ruling.** After his grandmother died, a customer asked the airline's website chatbot about bereavement fares. It told him he could book at the full price and apply for the bereavement discount within 90 days afterwards. The real policy didn't allow claims after travel. Air Canada argued it couldn't be held liable for what the chatbot said. British Columbia's Civil Resolution Tribunal rejected that and ordered the airline to pay CA$812.02 (*Moffatt v. Air Canada*, 2024 BCCRT 149). [1]
 - **Cursor, 2025.** Users of the code editor were being logged out when they switched computers. Its AI support agent told them this was expected under a new policy that allowed one device per subscription. No such policy existed, and the incident reportedly led to cancelled subscriptions. [2]
 
-Both failures follow the same pattern. A customer asked about a policy, the documents didn't say what they hoped, and the bot filled the gap with something plausible.
+Both failures follow the same pattern: the bot told customers, as fact, a policy the company had never written.
 
 These incidents land on a hard problem for support teams. In a 2026 Gartner survey, just 4% of customer service leaders said their AI projects had delivered the return they expected. [3] In another, 87% of customers said companies that use generative AI for service must give them a way to reach a person. [4]
 

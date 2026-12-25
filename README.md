@@ -7,11 +7,10 @@ documents, citing the exact sentences, and hands off to a person when the docume
 also check any bot's draft reply, claim by claim, before a customer sees it. A company's policies are its fine print;
 this makes a bot stick to them.
 
-**Why:** in 2024 Air Canada's chatbot told a grieving customer that a bereavement fare could be claimed after the
-flight. The real policy said no, and a tribunal made the airline pay. In 2025 Cursor's support bot told users about a
-one-device-per-subscription policy that didn't exist. Both times, the documents didn't say what the customer hoped and
-the bot filled the gap with something plausible. Sources and the full reasoning are in the
-[design notes](docs/DESIGN.md).
+**Why:** Air Canada's chatbot told a grieving customer they could buy a full-price ticket and claim the bereavement
+discount afterwards. The real policy didn't allow that, and in 2024 a tribunal made the airline pay. In 2025 Cursor's
+support bot told users about a one-device-per-subscription policy that didn't exist. Both times, the bot told customers
+something the company had never written. Sources and the full reasoning are in the [design notes](docs/DESIGN.md).
 
 **Status:** built in December 2026 in Python, on the Claude API. The code is finished and tested with stand-ins for
 Claude. It hasn't been run on the live API yet, so there are no scores (see [Results](#results)). What's here:
