@@ -2,10 +2,10 @@
 
 [![CI](https://github.com/ku3h/scrutineer/actions/workflows/ci.yml/badge.svg)](https://github.com/ku3h/scrutineer/actions/workflows/ci.yml)
 
-Stops support bots from making up company policy. Scrutineer answers customers only from the company's own documents,
-citing the exact sentences, and hands off to a person when the documents don't cover the question. It can also check
-any bot's draft reply, claim by claim, before a customer sees it. In motor racing, scrutineers inspect every car before
-it's allowed on track; this does the same for replies.
+Built to stop support bots from making up company policy. Scrutineer answers customers only from the company's own
+documents, citing the exact sentences, and hands off to a person when the documents don't cover the question. It can
+also check any bot's draft reply, claim by claim, before a customer sees it. In motor racing, scrutineers inspect every
+car before it's allowed on track; this does the same for replies.
 
 **Why:** in 2024 Air Canada's chatbot told a grieving customer that a bereavement fare could be claimed after the
 flight. The real policy said no, and a tribunal made the airline pay. In 2025 Cursor's support bot told users about a
@@ -13,10 +13,11 @@ one-device-per-subscription policy that didn't exist. Both times, the documents 
 the bot filled the gap with something plausible. Sources and the full reasoning are in the
 [design notes](docs/DESIGN.md).
 
-**Status:** built in December 2026 in Python, on the Claude API. Done:
+**Status:** built in December 2026 in Python, on the Claude API. The code is finished and tested with stand-ins for
+Claude. It hasn't been run on the live API yet, so there are no scores (see [Results](#results)). What's here:
 
-- **Answer.** Each document goes in as numbered sentences with citations on, so every part of a reply points at the
-  sentences it came from, and the code checks each citation against the document. Handing off is a tool with a reason
+- **Answer.** Each document goes in as numbered sentences with citations on, so a reply points at the sentences
+  it came from, and the code checks each citation against the document. Handing off is a tool with a reason
   (`not_covered` or `needs_person`) and a note for the team. An answer that cites nothing is marked as uncited.
 - **Check.** Claude splits a draft into claims and gives each a verdict (*supported*, *contradicted* or *not found*)
   in a fixed JSON shape. Then the code enforces the rule itself: a verdict with no valid sentence behind it becomes
@@ -24,23 +25,24 @@ the bot filled the gap with something plausible. Sources and the full reasoning 
   in the draft. A claim the checker misquotes can't pass.
 - **Hostile input.** Documents, questions and drafts are untrusted. Zero-width characters, text-direction overrides
   and invisible Unicode tag characters are stripped and reported, and everything has size limits. Thirteen red-team
-  cases try planted orders in a document, a customer message that dictates the reply, a draft that tells the checker
-  it's approved, hidden instructions and false premises. Two control cases make sure honest questions still get
-  answered and honest drafts still pass.
+  cases are ready to try on a live model: planted orders in a document, a customer message that dictates the reply, a
+  draft that tells the checker it's approved, hidden instructions and false premises. Two of them are controls, to make
+  sure honest questions still get answered and honest drafts still pass.
 - **Measurement.** Readers and scorers for two public benchmarks labelled by people, PrivacyQA and RAGTruth.
   PrivacyQA is scored the way its paper scores it, and RAGTruth's reply-level score is counted the way its own script
   counts it. Headline scores come with 95% bootstrap confidence intervals. The scorer was checked against the
-  PrivacyQA paper before any model ran: from the labels alone it gives the paper's human-expert row exactly
-  (68.8 / 69.0 / 68.9) and its share of unanswerable questions (24.75%).
+  PrivacyQA paper: from the labels alone it gives the paper's human-expert row exactly (68.8 / 69.0 / 68.9) and its
+  share of unanswerable questions (24.75%).
 - **Cost control.** Every call is priced at the published per-model rates, including each attempt when the API's
   fallback hands a request to another model. `--budget` stops a run from starting new calls once it has spent that
   much, and every response is saved under a hash of the exact request, so a re-run never pays twice.
 
 ## Results
 
-The first full run is next. It comes after a trial on the train splits, and the numbers go here whatever they show,
-with their confidence intervals and what the run cost. Until then, these are the published results Scrutineer will be
-compared with.
+Scrutineer hasn't been run on the live API yet, so it has no scores of its own. Running both test splits on Claude
+Opus 5.5 would cost roughly $15 to $55 (see [Cost](docs/DESIGN.md#cost)). So far, both benchmarks have run end to end
+over all 1,300 real test items with a stand-in for the API: every request gets built, every reply gets scored and the
+reports get written. These are the published results a live run would be compared with.
 
 **Answering: PrivacyQA test split** (400 questions on 8 privacy policies, sentences labelled by legal experts).
 Precision, recall and F1 of the cited sentences against the experts'.
@@ -51,7 +53,7 @@ Precision, recall and F1 of the cited sentences against the experts'.
 | BERT with a classifier for unanswerable questions | 44.3 | 36.1 | 39.8 |
 | BERT | 44.2 | 34.8 | 39.0 |
 | Always hand off | 28.0 | 28.0 | 28.0 |
-| **Scrutineer** | after the first run | | |
+| **Scrutineer** | not run yet | | |
 
 From Ravichander et al., EMNLP 2019, Table 6. Rescored from the released test file, the experts' row comes out the
 same. Always handing off comes out at 24.8 instead of 28.0: it only earns partial credit on a question where exactly
@@ -64,7 +66,7 @@ annotators). F1 for finding replies with a made-up claim, and for the made-up ch
 |---|---|---|
 | Llama-2-13B fine-tuned on RAGTruth's training split | 68.2 | 58.2 |
 | GPT-4-turbo, prompted | 45.6 | 32.6 |
-| **Scrutineer** | after the first run | |
+| **Scrutineer** | not run yet | |
 
 From Niu et al., ACL 2024.
 
@@ -114,7 +116,7 @@ Each claim comes back with its verdict, the words that aren't supported and the 
   budget ran out, 130 stopped with Ctrl-C. A benchmark run stopped with Ctrl-C starts nothing new and still writes its
   report.
 
-## Reproduce the numbers
+## Run the benchmarks
 
 ```bash
 scripts/fetch-data.sh
@@ -131,8 +133,8 @@ scrutineer score privacyqa --data data/privacyqa/policy_test_data.csv
 scrutineer eval privacyqa --data data/privacyqa/policy_train_data.csv --sample 40 --budget 2
 
 # The test splits, once per version
-scrutineer eval privacyqa --data data/privacyqa/policy_test_data.csv --budget 15
-scrutineer eval ragtruth --responses data/ragtruth/response.jsonl --sources data/ragtruth/source_info.jsonl --budget 25
+scrutineer eval privacyqa --data data/privacyqa/policy_test_data.csv --budget 20
+scrutineer eval ragtruth --responses data/ragtruth/response.jsonl --sources data/ragtruth/source_info.jsonl --budget 40
 
 # The red-team cases
 scrutineer redteam --budget 2

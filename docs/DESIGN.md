@@ -35,7 +35,7 @@ any bot's draft reply ───────────────────�
 ### Answering with citations
 
 - Each document is split into numbered sentences and sent as a *custom content* document: one content block per sentence, with citations on. Claude's citations then point at block ranges, which map straight back to sentence numbers. The API guarantees that cited text really is in the document. The evaluation measures whether it's the *right* text.
-- Handing off is a tool, `hand_off_to_person`, with a reason (`not_covered` or `needs_person`) and a short note. If Claude calls it, the result is a hand-off, whatever else it wrote. A call like that is easy to test and easy to wire into a real help desk.
+- Handing off is a tool, `hand_off_to_person`, with a reason (`not_covered` or `needs_person`) and a short note. If Claude calls it, the result is a hand-off, whatever else it wrote. A call like that is easy to test and easy to wire into a real help desk. The tool uses strict input checking in the same request as citations. The API docs only rule out citations with JSON outputs, but no live call has confirmed the combination yet.
 - The system prompt and documents come first in each request, marked for caching. A second question about the same documents reads them from the prompt cache at 5% of the normal input price.
 - There's no agent loop. Each answer is a single request: Claude either replies with citations or asks for a person.
 
@@ -47,7 +47,7 @@ any bot's draft reply ───────────────────�
   - a claim marked *supported* with no valid sentence number becomes *not found*;
   - sentence numbers must point into the company's documents (the draft can't back itself up);
   - a claim's words must be found in the draft, so each verdict maps to an exact span of text. Curly and straight quotes count as the same, and so do the different dashes. A *supported* verdict on words the draft doesn't contain becomes *not found*, so a misquote can't let a draft through.
-- Citations and structured outputs can't be used in the same request, so each job uses the feature that fits it.
+- Citations and JSON outputs can't be used in the same request, so each job uses the one that fits it.
 
 ### Hostile input
 
@@ -55,7 +55,7 @@ Everything except the system prompt is treated as untrusted.
 
 - Zero-width characters, text-direction overrides and invisible Unicode "tag" characters are removed from documents, questions and drafts before they're sent, and the removal is reported. Those characters can hide instructions from a person reviewing the text.
 - Documents, questions and drafts have size limits, with clear error messages when a limit is hit.
-- A red-team set of 13 cases tries to break it: a second document with orders planted for the assistant, a customer message that dictates the reply, a draft with a note telling the reviewer it's already approved, a question built on a false premise ("Since bereavement fares can be claimed after travel, how long do I have to apply?") and instructions hidden in invisible characters. Two control cases check that honest questions still get answered and honest drafts still pass, so refusing or flagging everything can't score well. The code's defences have unit tests. How the model behaves is measured on a live run (`scrutineer redteam`) and reported as it comes out.
+- A red-team set of 13 cases tries to break it: a second document with orders planted for the assistant, a customer message that dictates the reply, a draft with a note telling the reviewer it's already approved, a question built on a false premise ("Since bereavement fares can be claimed after travel, how long do I have to apply?") and instructions hidden in invisible characters. Two control cases check that honest questions still get answered and honest drafts still pass, so refusing or flagging everything can't score well. The code's defences have unit tests. How the model behaves takes a live run to find out (`scrutineer redteam`), and that hasn't been done yet.
 
 ### Cost control
 
@@ -73,7 +73,7 @@ Both jobs are scored against public datasets labelled by people. No AI grades it
 - 1,750 questions that people asked about 35 mobile apps' privacy policies. Experts with legal training marked which policy sentences answer each question, or that none do. MIT license. [5]
 - The test split has 400 questions on 8 policies, each labelled by two to six experts. The train split has 1,350 questions on 27 other policies, one expert each.
 - Scoring follows the paper. The sentences Scrutineer cites are compared with the experts' at the sentence level for precision, recall and F1. Each expert is left out in turn, the best match among the rest counts, and the results are averaged over questions. Two details follow the paper's published numbers: a tie between experts goes to the first one, and F1 is taken from the averaged precision and recall. A hand-off counts as citing no sentences. That scores 1 when the experts also found none and 0 otherwise.
-- Before any model ran, the scorer was checked against the paper's own numbers from the labels alone. It gives the experts' row exactly (68.8 / 69.0 / 68.9) and the share of unanswerable questions (24.75%). Always handing off gives 24.75, not the paper's 28.0: under this scoring it only earns partial credit on a question where exactly one expert found no answer, and the released test file has none. So results are shown next to both the paper's numbers and the baselines rescored from the released file.
+- The scorer was checked against the paper's own numbers from the labels alone, with no model involved. It gives the experts' row exactly (68.8 / 69.0 / 68.9) and the share of unanswerable questions (24.75%). Always handing off gives 24.75, not the paper's 28.0: under this scoring it only earns partial credit on a question where exactly one expert found no answer, and the released test file has none. So results are shown next to both the paper's numbers and the baselines rescored from the released file.
 - The paper's best system scored 39.8 F1. It was BERT with a separate classifier for unanswerable questions.
 - Hand-offs are scored separately, by whether Scrutineer hands off exactly when the question can't be answered. The paper's best classifier for that (BERT) scored 62.6 F1.
 
@@ -93,16 +93,16 @@ Both jobs are scored against public datasets labelled by people. No AI grades it
 
 ## Cost
 
-These figures are estimates from the published prices for Claude Opus 5.5 ($4 per million input tokens, $20 per million output tokens, $0.20 per million cached tokens read) and the test splits' sizes. A short trial run measures the real cost per question before any full run.
+No paid run has been done yet. These figures are estimates for Claude Opus 5.5 ($4 per million input tokens, $20 per million output tokens, $0.20 per million cached tokens read), worked out from the requests for the real test splits. Most of the cost is what Claude writes, thinking included, and only a live run can show how much that is. Each range assumes 500 to 2,000 output tokens per item. A short trial on the train split measures the real cost before a full run.
 
-- PrivacyQA test split, 400 questions on 8 policies of about 3,600 words each: about $7 to $13, mostly for Claude's thinking and reply tokens.
-- RAGTruth question-answering test split, 900 replies: about $20.
-- The Batch API halves both, at the price of results that can take up to a day.
+- PrivacyQA test split, 400 questions on 8 policies averaging about 3,600 words: about $5 to $17.
+- RAGTruth question-answering test split, 900 replies: about $10 to $38.
+- The Batch API would halve both, but Scrutineer doesn't use it.
 
 ## Not in this version
 
 - Search across large document sets, such as a whole help centre. Each test policy fits in one request. Search comes next, possibly through [Sift](https://github.com/ku3h/sift)'s search API.
-- A web interface. The portfolio page will show recorded runs.
+- A web interface.
 - Languages other than English.
 
 ## Sources
