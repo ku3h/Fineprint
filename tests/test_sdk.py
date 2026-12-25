@@ -109,7 +109,11 @@ class RealSDKTest(unittest.TestCase):
         request = server.requests[0]
         self.assertTrue(request["path"].startswith("/v1/messages"))
         self.assertIn(FALLBACK_BETA, request["headers"].get("anthropic-beta", ""))
-        self.assertEqual(request["headers"].get("x-api-key"), "local-test-key")
+        # SDK 2.x sends the key as a bearer token, with API version 2026-10-21; earlier releases used x-api-key
+        headers = request["headers"]
+        self.assertEqual(headers.get("x-api-key") or headers.get("authorization", "").removeprefix("Bearer "),
+                         "local-test-key")
+        self.assertTrue(headers.get("anthropic-version"))
         body = request["body"]
         self.assertEqual(body["fallbacks"], "default")
         self.assertEqual(body["thinking"], {"type": "adaptive"})

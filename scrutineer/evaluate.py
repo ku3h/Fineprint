@@ -21,6 +21,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from importlib import metadata
 from pathlib import Path
 from typing import Any, Callable, Hashable, Sequence, TypeVar
 
@@ -176,6 +177,14 @@ def _call(job: Callable[[], tuple], base: dict) -> tuple[Any, list[str], Any] | 
         return {**base, "error": f"api: {err}"}
 
 
+def _sdk_version() -> str | None:
+    """The installed anthropic SDK's version, which also decides the API version a run used."""
+    try:
+        return metadata.version("anthropic")
+    except metadata.PackageNotFoundError:
+        return None
+
+
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
@@ -215,6 +224,7 @@ def _run(benchmark: str, claude: Claude, settings: Settings, out: Path, groups: 
     meta = {
         "benchmark": benchmark,
         "scrutineer_version": __version__,
+        "anthropic_sdk_version": _sdk_version(),
         "model": settings.model,
         "effort": settings.effort,
         "fallbacks": claude.caller.fallbacks,

@@ -93,6 +93,7 @@ class PrivacyQARunTest(unittest.TestCase):
         self.assertEqual(report["statuses"], {"answered": 2, "handed_off": 1, "uncited": 1})
         self.assertEqual(report["handoff_reasons"], {"not_covered": 1})
         self.assertEqual(report["prompt"], evaluate.ANSWER_PROMPT)
+        self.assertIn("anthropic_sdk_version", report)
         self.assertEqual(report["data_notes"], ["a note"])
         self.assertEqual(report["cost"]["calls"], 4)
         self.assertGreater(report["cost"]["spent_this_run_usd"], 0)
