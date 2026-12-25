@@ -1,6 +1,6 @@
 """Calls to the Claude API: one request dict in, one response dict out.
 
-The rest of Scrutineer builds plain request dicts and reads plain response
+The rest of Fineprint builds plain request dicts and reads plain response
 dicts, so all of it can be tested without the network. This is the only
 module that touches the anthropic SDK, and it imports it only when a real
 call is about to be made.
@@ -36,7 +36,7 @@ SIGN_IN = "Sign in with `ant auth login`, or set ANTHROPIC_API_KEY."
 
 
 class SetupError(RuntimeError):
-    """Something the person running Scrutineer has to fix before any call can work."""
+    """Something the person running Fineprint has to fix before any call can work."""
 
 
 class BudgetExceeded(RuntimeError):

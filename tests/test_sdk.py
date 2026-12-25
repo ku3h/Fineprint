@@ -1,7 +1,7 @@
 """The real anthropic SDK against a local stand-in for the API.
 
 Skipped when the SDK isn't installed. CI installs it, so these check what
-the fakes can't: that the SDK accepts every field Scrutineer sends, that
+the fakes can't: that the SDK accepts every field Fineprint sends, that
 the fallback beta and its parameter go out, that responses come back as
 plain dicts with the fallback details and every attempt's usage, and that
 real SDK errors turn into the right CallError. Nothing leaves this machine:
@@ -18,10 +18,10 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest import mock
 
-from scrutineer.answer import answer
-from scrutineer.check import check
-from scrutineer.claude import FALLBACK_BETA, AnthropicCaller, CallError, Claude, SetupError
-from scrutineer.documents import Document
+from fineprint.answer import answer
+from fineprint.check import check
+from fineprint.claude import FALLBACK_BETA, AnthropicCaller, CallError, Claude, SetupError
+from fineprint.documents import Document
 
 HAVE_SDK = importlib.util.find_spec("anthropic") is not None
 POLICY = Document.from_text("refunds.md", "Refunds are available within 30 days of purchase. Contact support to start a refund.")
@@ -77,7 +77,7 @@ class StandIn:
 
 
 class SDKPresenceTest(unittest.TestCase):
-    @unittest.skipUnless(os.environ.get("SCRUTINEER_REQUIRE_SDK") == "1", "only CI insists on the SDK")
+    @unittest.skipUnless(os.environ.get("FINEPRINT_REQUIRE_SDK") == "1", "only CI insists on the SDK")
     def test_the_sdk_is_installed_where_it_should_be(self):
         self.assertTrue(HAVE_SDK, "the anthropic package should be installed here, so these tests can't be skipped")
 

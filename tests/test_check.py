@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from scrutineer.check import (
+from fineprint.check import (
     CHECK_SCHEMA,
     CHECK_SYSTEM,
     MAX_DRAFT_CHARS,
@@ -11,8 +11,8 @@ from scrutineer.check import (
     parse_check,
     prepare_draft,
 )
-from scrutineer.claude import Claude
-from scrutineer.documents import Document, InputError
+from fineprint.claude import Claude
+from fineprint.documents import Document, InputError
 
 from .fakes import FakeCaller, claim, claims_json, message, text
 

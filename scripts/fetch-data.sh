@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Downloads the two public benchmarks Scrutineer is measured on, pinned to
+# Downloads the two public benchmarks Fineprint is measured on, pinned to
 # exact commits. Each file is checked against the size and git blob hash
 # GitHub lists for it at that commit, so a score is always computed on the
 # same bytes. Files land in data/privacyqa/ and data/ragtruth/, which

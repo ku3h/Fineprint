@@ -1,11 +1,11 @@
-"""The scrutineer command.
+"""The fineprint command.
 
-    scrutineer answer QUESTION --doc FILE [--doc FILE ...]
-    scrutineer check DRAFT --doc FILE [--question TEXT]
-    scrutineer eval privacyqa --data FILE
-    scrutineer eval ragtruth --responses FILE --sources FILE
-    scrutineer score privacyqa --data FILE
-    scrutineer redteam
+    fineprint answer QUESTION --doc FILE [--doc FILE ...]
+    fineprint check DRAFT --doc FILE [--question TEXT]
+    fineprint eval privacyqa --data FILE
+    fineprint eval ragtruth --responses FILE --sources FILE
+    fineprint score privacyqa --data FILE
+    fineprint redteam
 
 QUESTION, DRAFT and --question take text, @path to read a file, or - for
 standard input. Exit codes: 0 done (or the draft passed), 1 the draft needs
@@ -61,8 +61,8 @@ def build_parser() -> argparse.ArgumentParser:
     runs.add_argument("--workers", type=int, default=4, help="calls in parallel (default 4)")
     runs.add_argument("--skip-bad-rows", action="store_true", help="leave out data rows that can't be trusted, and list them")
 
-    parser = argparse.ArgumentParser(prog="scrutineer", description="Answer from company documents, and check any reply against them.")
-    parser.add_argument("--version", action="version", version=f"scrutineer {__version__}")
+    parser = argparse.ArgumentParser(prog="fineprint", description="Answer from company documents, and check any reply against them.")
+    parser.add_argument("--version", action="version", version=f"fineprint {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     a = sub.add_parser("answer", parents=[api], help="answer a customer's question from company documents")
@@ -357,17 +357,17 @@ def main(argv: list[str] | None = None, *, caller: Caller | None = None, stdin: 
     try:
         return COMMANDS[args.command](args, ctx)
     except (InputError, SetupError) as err:
-        ctx.note(f"scrutineer: {err}")
+        ctx.note(f"fineprint: {err}")
         return EXIT_INPUT
     except BudgetExceeded as err:
-        ctx.note(f"scrutineer: stopped, budget spent. {err}")
+        ctx.note(f"fineprint: stopped, budget spent. {err}")
         return EXIT_API
     except CallError as err:
-        ctx.note(f"scrutineer: {err}")
+        ctx.note(f"fineprint: {err}")
         return EXIT_API
     except OSError as err:  # a path that can't be read or written, such as --out naming a file
-        ctx.note(f"scrutineer: {err}")
+        ctx.note(f"fineprint: {err}")
         return EXIT_INPUT
     except KeyboardInterrupt:
-        ctx.note("scrutineer: stopped.")
+        ctx.note("fineprint: stopped.")
         return EXIT_INTERRUPTED

@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scrutineer.documents import (
+from fineprint.documents import (
     MAX_FILE_BYTES,
     MAX_SENTENCE_CHARS,
     Document,

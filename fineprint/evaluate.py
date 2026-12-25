@@ -1,4 +1,4 @@
-"""Run Scrutineer over a benchmark, then save every result and a report.
+"""Run Fineprint over a benchmark, then save every result and a report.
 
 Each run writes into its own folder:
 - results.jsonl, one line per item, written as items finish;
@@ -226,7 +226,7 @@ def _run(benchmark: str, claude: Claude, settings: Settings, out: Path, groups: 
         stopped = run_groups(groups, work, workers=settings.workers, on_result=keep)
     meta = {
         "benchmark": benchmark,
-        "scrutineer_version": __version__,
+        "fineprint_version": __version__,
         "anthropic_sdk_version": _sdk_version(),
         "model": settings.model,
         "effort": settings.effort,
@@ -412,7 +412,7 @@ def _header(report: dict, title: str) -> list[str]:
     return [
         f"# {title}",
         "",
-        f"Scrutineer {report['scrutineer_version']} · {report['model']} (effort {report['effort']}, fallbacks "
+        f"Fineprint {report['fineprint_version']} · {report['model']} (effort {report['effort']}, fallbacks "
         f"{'on' if report['fallbacks'] else 'off'}) · prompt {report['prompt']} · {report['finished_at']}",
         "",
         _status_line(report),
@@ -423,8 +423,8 @@ def _header(report: dict, title: str) -> list[str]:
 def _ours(report: dict) -> str:
     """The table row's name: bold only for a complete run."""
     if report["complete"]:
-        return "**Scrutineer**"
-    return f"Scrutineer, {report['scored']} of {report['items']} items (incomplete)"
+        return "**Fineprint**"
+    return f"Fineprint, {report['scored']} of {report['items']} items (incomplete)"
 
 
 def privacyqa_markdown(report: dict) -> str:

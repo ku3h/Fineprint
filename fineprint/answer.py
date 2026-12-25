@@ -65,7 +65,7 @@ HANDOFF_TOOL: dict[str, Any] = {
 
 
 def prepare_question(question: str) -> tuple[str, list[str]]:
-    """Clean a customer's question. Returns it with any warnings for the person running Scrutineer."""
+    """Clean a customer's question. Returns it with any warnings for the person running Fineprint."""
     cleaned = clean(question)
     text = cleaned.text.strip()
     if not text:

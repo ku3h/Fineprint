@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from scrutineer.claude import CallError
+from fineprint.claude import CallError
 
 
 def usage(input_tokens=100, output_tokens=50, cache_read=0, cache_write=0) -> dict[str, Any]:

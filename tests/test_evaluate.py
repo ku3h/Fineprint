@@ -5,9 +5,9 @@ import time
 import unittest
 from pathlib import Path
 
-from scrutineer import evaluate, metrics, privacyqa, ragtruth
-from scrutineer.claude import CallError, Claude
-from scrutineer.documents import Document, InputError
+from fineprint import evaluate, metrics, privacyqa, ragtruth
+from fineprint.claude import CallError, Claude
+from fineprint.documents import Document, InputError
 
 from .fakes import claim, claims_json, cite, handoff, message, text, usage
 
@@ -98,7 +98,7 @@ class PrivacyQARunTest(unittest.TestCase):
         self.assertEqual(report["cost"]["calls"], 4)
         self.assertGreater(report["cost"]["spent_this_run_usd"], 0)
         markdown = (self.out / "report.md").read_text()
-        self.assertIn("| **Scrutineer** |", markdown)
+        self.assertIn("| **Fineprint** |", markdown)
         self.assertIn("Paper: Human | 68.8 | 69.0 | 68.9", markdown)
         self.assertEqual(json.loads((self.out / "report.json").read_text())["scored"], 4)
 
@@ -121,8 +121,8 @@ class PrivacyQARunTest(unittest.TestCase):
         self.assertIn("budget", report["stopped_early"])
         markdown = (self.out / "report.md").read_text()
         self.assertIn("INCOMPLETE", markdown)
-        self.assertIn("| Scrutineer, 1 of 4 items (incomplete) |", markdown)
-        self.assertNotIn("**Scrutineer**", markdown)
+        self.assertIn("| Fineprint, 1 of 4 items (incomplete) |", markdown)
+        self.assertNotIn("**Fineprint**", markdown)
         self.assertIn("(1 call, 0 from saved responses)", markdown)
 
     def test_one_failed_call_is_recorded_and_the_run_goes_on(self):
@@ -210,7 +210,7 @@ class RAGTruthRunTest(unittest.TestCase):
             self.assertEqual(report["by_response_model"]["gen-b"]["responses"], 1)
             self.assertEqual(report["gold_hallucinated"], 2)
             self.assertEqual(report["claims"], {"supported": 2, "contradicted": 1})
-            self.assertIn("| **Scrutineer** |", (out / "report.md").read_text())
+            self.assertIn("| **Fineprint** |", (out / "report.md").read_text())
 
 
 class HelperTest(unittest.TestCase):

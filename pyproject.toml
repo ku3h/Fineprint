@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "scrutineer"
+name = "fineprint"
 dynamic = ["version"]
 description = "Answer customers only from company documents, with citations, and check any support reply against them."
 readme = "README.md"
@@ -22,13 +22,13 @@ classifiers = [
 ]
 
 [project.urls]
-Repository = "https://github.com/ku3h/scrutineer"
+Repository = "https://github.com/ku3h/fineprint"
 
 [project.scripts]
-scrutineer = "scrutineer.cli:main"
+fineprint = "fineprint.cli:main"
 
 [tool.setuptools]
-packages = ["scrutineer"]
+packages = ["fineprint"]
 
 [tool.setuptools.dynamic]
-version = { attr = "scrutineer.__version__" }
+version = { attr = "fineprint.__version__" }

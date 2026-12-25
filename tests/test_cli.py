@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scrutineer import __version__, cli
+from fineprint import __version__, cli
 
 from .fakes import FakeCaller, cite, claim, claims_json, failure, handoff, message, text
 from .test_datasets import test_rows, tsv
@@ -131,7 +131,7 @@ class CLITest(unittest.TestCase):
             with self.subTest(argv=argv[:2]):
                 code, _, err = self.run_cli(*argv, caller=FakeCaller())
                 self.assertEqual(code, 2)
-                self.assertTrue(err.startswith("scrutineer: "))
+                self.assertTrue(err.startswith("fineprint: "))
 
     def test_paths_stdin_and_workers_that_cannot_work_exit_2(self):
         a_file = self.root / "taken"
@@ -156,7 +156,7 @@ class CLITest(unittest.TestCase):
 
     def test_ctrl_c(self):
         code, _, err = self.run_cli("answer", "Hi?", *self.api(), caller=FakeCaller(KeyboardInterrupt()))
-        self.assertEqual((code, err.strip()), (130, "scrutineer: stopped."))
+        self.assertEqual((code, err.strip()), (130, "fineprint: stopped."))
         data = self.root / "policy_test_data.csv"
         data.write_text(tsv(test_rows()))
         code, _, err = self.run_cli("eval", "privacyqa", "--data", str(data), "--out", str(self.root / "run"),
@@ -192,7 +192,7 @@ class CLITest(unittest.TestCase):
         code, out, err = self.run_cli("eval", "privacyqa", "--data", str(data), "--out", str(out_dir), "--no-cache",
                                       "--workers", "1", caller=FakeCaller(*replies))
         self.assertEqual(code, 0, err)
-        self.assertIn("| **Scrutineer** |", out)
+        self.assertIn("| **Fineprint** |", out)
         self.assertTrue((out_dir / "report.json").exists())
         self.assertEqual(json.loads((out_dir / "report.json").read_text())["scored"], 3)
         self.assertIn(f"Saved results and report to {out_dir}", err)
@@ -222,10 +222,10 @@ class CLITest(unittest.TestCase):
         self.assertEqual(caught.exception.code, 2)
 
     def test_runs_as_a_module(self):
-        done = subprocess.run([sys.executable, "-m", "scrutineer", "--version"], cwd=REPO, capture_output=True, text=True,
+        done = subprocess.run([sys.executable, "-m", "fineprint", "--version"], cwd=REPO, capture_output=True, text=True,
                               timeout=60)
         self.assertEqual(done.returncode, 0)
-        self.assertEqual(done.stdout.strip(), f"scrutineer {__version__}")
+        self.assertEqual(done.stdout.strip(), f"fineprint {__version__}")
 
 
 if __name__ == "__main__":

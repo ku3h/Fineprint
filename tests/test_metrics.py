@@ -1,6 +1,6 @@
 import unittest
 
-from scrutineer.metrics import (
+from fineprint.metrics import (
     PRF,
     UNANSWERABLE_RULES,
     Counts,

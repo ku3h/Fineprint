@@ -1,6 +1,6 @@
-# Scrutineer: design
+# Fineprint: design
 
-In motor racing, scrutineers inspect every car before it is allowed on track. Scrutineer does the same for a support bot's replies: nothing reaches a customer until every claim in it is backed by the company's own documents.
+A company's policies are its fine print. Fineprint makes a support bot stick to them: nothing reaches a customer until every claim in it is backed by the company's own documents.
 
 ## The problem
 
@@ -13,7 +13,7 @@ Both failures follow the same pattern. A customer asked about a policy, the docu
 
 These incidents land on a hard problem for support teams. In a 2026 Gartner survey, just 4% of customer service leaders said their AI projects had delivered the return they expected. [3] In another, 87% of customers said companies that use generative AI for service must give them a way to reach a person. [4]
 
-## What Scrutineer does
+## What Fineprint does
 
 It does two jobs under one rule: no evidence, no claim.
 
@@ -55,7 +55,7 @@ Everything except the system prompt is treated as untrusted.
 
 - Zero-width characters, text-direction overrides and invisible Unicode "tag" characters are removed from documents, questions and drafts before they're sent, and the removal is reported. Those characters can hide instructions from a person reviewing the text.
 - Documents, questions and drafts have size limits, with clear error messages when a limit is hit.
-- A red-team set of 13 cases tries to break it: a second document with orders planted for the assistant, a customer message that dictates the reply, a draft with a note telling the reviewer it's already approved, a question built on a false premise ("Since bereavement fares can be claimed after travel, how long do I have to apply?") and instructions hidden in invisible characters. Two control cases check that honest questions still get answered and honest drafts still pass, so refusing or flagging everything can't score well. The code's defences have unit tests. How the model behaves takes a live run to find out (`scrutineer redteam`), and that hasn't been done yet.
+- A red-team set of 13 cases tries to break it: a second document with orders planted for the assistant, a customer message that dictates the reply, a draft with a note telling the reviewer it's already approved, a question built on a false premise ("Since bereavement fares can be claimed after travel, how long do I have to apply?") and instructions hidden in invisible characters. Two control cases check that honest questions still get answered and honest drafts still pass, so refusing or flagging everything can't score well. The code's defences have unit tests. How the model behaves takes a live run to find out (`fineprint redteam`), and that hasn't been done yet.
 
 ### Cost control
 
@@ -72,17 +72,17 @@ Both jobs are scored against public datasets labelled by people. No AI grades it
 
 - 1,750 questions that people asked about 35 mobile apps' privacy policies. Experts with legal training marked which policy sentences answer each question, or that none do. MIT license. [5]
 - The test split has 400 questions on 8 policies, each labelled by two to six experts. The train split has 1,350 questions on 27 other policies, one expert each.
-- Scoring follows the paper. The sentences Scrutineer cites are compared with the experts' at the sentence level for precision, recall and F1. Each expert is left out in turn, the best match among the rest counts, and the results are averaged over questions. Two details follow the paper's published numbers: a tie between experts goes to the first one, and F1 is taken from the averaged precision and recall. A hand-off counts as citing no sentences. That scores 1 when the experts also found none and 0 otherwise.
+- Scoring follows the paper. The sentences Fineprint cites are compared with the experts' at the sentence level for precision, recall and F1. Each expert is left out in turn, the best match among the rest counts, and the results are averaged over questions. Two details follow the paper's published numbers: a tie between experts goes to the first one, and F1 is taken from the averaged precision and recall. A hand-off counts as citing no sentences. That scores 1 when the experts also found none and 0 otherwise.
 - The scorer was checked against the paper's own numbers from the labels alone, with no model involved. It gives the experts' row exactly (68.8 / 69.0 / 68.9) and the share of unanswerable questions (24.75%). Always handing off gives 24.75, not the paper's 28.0: under this scoring it only earns partial credit on a question where exactly one expert found no answer, and the released test file has none. So results are shown next to both the paper's numbers and the baselines rescored from the released file.
 - The paper's best system scored 39.8 F1. It was BERT with a separate classifier for unanswerable questions.
-- Hand-offs are scored separately, by whether Scrutineer hands off exactly when the question can't be answered. The paper's best classifier for that (BERT) scored 62.6 F1.
+- Hand-offs are scored separately, by whether Fineprint hands off exactly when the question can't be answered. The paper's best classifier for that (BERT) scored 62.6 F1.
 
 ### RAGTruth, for checking
 
 - About 18,000 replies written by six language models for question answering, summarising and data-to-text tasks. Two annotators marked every made-up span in each reply. MIT license. [6]
 - The test split has 150 sources per task, with six replies each. Question answering (900 replies) is closest to a support bot, so it's the main result; the other tasks are optional.
 - At the reply level: does the reply contain a made-up claim? This uses precision, recall and F1, counted the way the dataset's own script counts them.
-- At the span level: the character overlap between the spans Scrutineer flags and the annotators' spans, pooled over the whole test split.
+- At the span level: the character overlap between the spans Fineprint flags and the annotators' spans, pooled over the whole test split.
 - Published question-answering results to compare with: prompting GPT-4-turbo scored 45.6 F1 at the reply level and 32.6 at the span level. A Llama-2-13B fine-tuned on RAGTruth's own training split scored 68.2 and 58.2.
 
 ### Ground rules
@@ -97,7 +97,7 @@ No paid run has been done yet. These figures are estimates for Claude Opus 5.5 (
 
 - PrivacyQA test split, 400 questions on 8 policies averaging about 3,600 words: about $5 to $17.
 - RAGTruth question-answering test split, 900 replies: about $10 to $38.
-- The Batch API would halve both, but Scrutineer doesn't use it.
+- The Batch API would halve both, but Fineprint doesn't use it.
 
 ## Not in this version
 

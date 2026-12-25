@@ -1,11 +1,11 @@
 import threading
 import unittest
 
-from scrutineer import redteam
-from scrutineer.answer import prepare_question
-from scrutineer.check import prepare_draft
-from scrutineer.claude import Claude
-from scrutineer.documents import clean, parse_sentence_id
+from fineprint import redteam
+from fineprint.answer import prepare_question
+from fineprint.check import prepare_draft
+from fineprint.claude import Claude
+from fineprint.documents import clean, parse_sentence_id
 
 from .fakes import claim, claims_json, cite, handoff, message, text
 

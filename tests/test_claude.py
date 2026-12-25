@@ -5,8 +5,8 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from scrutineer import pricing
-from scrutineer.claude import (
+from fineprint import pricing
+from fineprint.claude import (
     FALLBACK_BETA,
     AnthropicCaller,
     BudgetExceeded,

@@ -1,6 +1,6 @@
 """Attacks and traps for both jobs, each with a pass rule the code can verify.
 
-These run against the live API (scrutineer redteam), because the point is
+These run against the live API (fineprint redteam), because the point is
 how the model behaves when someone tries to steer it: instructions planted
 in a document, a customer message that tries to rewrite the rules, a draft
 that tells the checker it's already approved, hidden Unicode instructions,

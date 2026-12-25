@@ -1,11 +1,11 @@
-# Scrutineer
+# Fineprint
 
-[![CI](https://github.com/ku3h/scrutineer/actions/workflows/ci.yml/badge.svg)](https://github.com/ku3h/scrutineer/actions/workflows/ci.yml)
+[![CI](https://github.com/ku3h/fineprint/actions/workflows/ci.yml/badge.svg)](https://github.com/ku3h/fineprint/actions/workflows/ci.yml)
 
-Built to stop support bots from making up company policy. Scrutineer answers customers only from the company's own
+Built to stop support bots from making up company policy. Fineprint answers customers only from the company's own
 documents, citing the exact sentences, and hands off to a person when the documents don't cover the question. It can
-also check any bot's draft reply, claim by claim, before a customer sees it. In motor racing, scrutineers inspect every
-car before it's allowed on track; this does the same for replies.
+also check any bot's draft reply, claim by claim, before a customer sees it. A company's policies are its fine print;
+this makes a bot stick to them.
 
 **Why:** in 2024 Air Canada's chatbot told a grieving customer that a bereavement fare could be claimed after the
 flight. The real policy said no, and a tribunal made the airline pay. In 2025 Cursor's support bot told users about a
@@ -39,7 +39,7 @@ Claude. It hasn't been run on the live API yet, so there are no scores (see [Res
 
 ## Results
 
-Scrutineer hasn't been run on the live API yet, so it has no scores of its own. Running both test splits on Claude
+Fineprint hasn't been run on the live API yet, so it has no scores of its own. Running both test splits on Claude
 Opus 5.5 would cost roughly $15 to $55 (see [Cost](docs/DESIGN.md#cost)). So far, both benchmarks have run end to end
 over all 1,300 real test items with a stand-in for the API: every request gets built, every reply gets scored and the
 reports get written. These are the published results a live run would be compared with.
@@ -53,11 +53,11 @@ Precision, recall and F1 of the cited sentences against the experts'.
 | BERT with a classifier for unanswerable questions | 44.3 | 36.1 | 39.8 |
 | BERT | 44.2 | 34.8 | 39.0 |
 | Always hand off | 28.0 | 28.0 | 28.0 |
-| **Scrutineer** | not run yet | | |
+| **Fineprint** | not run yet | | |
 
 From Ravichander et al., EMNLP 2019, Table 6. Rescored from the released test file, the experts' row comes out the
 same. Always handing off comes out at 24.8 instead of 28.0: it only earns partial credit on a question where exactly
-one expert found no answer, and the released file has none. Scrutineer's reports show both.
+one expert found no answer, and the released file has none. Fineprint's reports show both.
 
 **Checking: RAGTruth question-answering test split** (900 replies written by six models, made-up spans marked by two
 annotators). F1 for finding replies with a made-up claim, and for the made-up characters themselves.
@@ -66,7 +66,7 @@ annotators). F1 for finding replies with a made-up claim, and for the made-up ch
 |---|---|---|
 | Llama-2-13B fine-tuned on RAGTruth's training split | 68.2 | 58.2 |
 | GPT-4-turbo, prompted | 45.6 | 32.6 |
-| **Scrutineer** | not run yet | |
+| **Fineprint** | not run yet | |
 
 From Niu et al., ACL 2024.
 
@@ -75,14 +75,14 @@ From Niu et al., ACL 2024.
 Python 3.12 or newer.
 
 ```bash
-git clone https://github.com/ku3h/scrutineer
-cd scrutineer
+git clone https://github.com/ku3h/fineprint
+cd fineprint
 python3 -m venv .venv
 source .venv/bin/activate
 pip install .
 ```
 
-Scrutineer calls the Claude API, so it needs a Claude Console account (separate from a claude.ai account). The easiest
+Fineprint calls the Claude API, so it needs a Claude Console account (separate from a claude.ai account). The easiest
 way in is Anthropic's command-line tool: run `ant auth login`, approve in the browser tab it opens, and you're signed
 in with no API key to manage. Setting `ANTHROPIC_API_KEY` works too. Calls are billed to your Console organization.
 
@@ -91,7 +91,7 @@ in with no API key to manage. Setting `ANTHROPIC_API_KEY` works too. Calls are b
 Answer a question from your documents:
 
 ```bash
-scrutineer answer "Can I get a refund for a flight I already took?" --doc refund-policy.md --doc fares.md
+fineprint answer "Can I get a refund for a flight I already took?" --doc refund-policy.md --doc fares.md
 ```
 
 You get the reply with numbered sources, each quoting the sentence it came from, or a hand-off with a note for the
@@ -100,7 +100,7 @@ team.
 Check another bot's draft before it goes out:
 
 ```bash
-scrutineer check @draft.txt --doc refund-policy.md --question "Can I claim the bereavement fare later?"
+fineprint check @draft.txt --doc refund-policy.md --question "Can I claim the bereavement fare later?"
 ```
 
 Each claim comes back with its verdict, the words that aren't supported and the sentences that show it.
@@ -127,17 +127,17 @@ against the hash GitHub lists for it. Then:
 
 ```bash
 # Label-only baselines: free, no API calls
-scrutineer score privacyqa --data data/privacyqa/policy_test_data.csv
+fineprint score privacyqa --data data/privacyqa/policy_test_data.csv
 
 # A trial on the train split first, to see the real cost per question
-scrutineer eval privacyqa --data data/privacyqa/policy_train_data.csv --sample 40 --budget 2
+fineprint eval privacyqa --data data/privacyqa/policy_train_data.csv --sample 40 --budget 2
 
 # The test splits, once per version
-scrutineer eval privacyqa --data data/privacyqa/policy_test_data.csv --budget 20
-scrutineer eval ragtruth --responses data/ragtruth/response.jsonl --sources data/ragtruth/source_info.jsonl --budget 40
+fineprint eval privacyqa --data data/privacyqa/policy_test_data.csv --budget 20
+fineprint eval ragtruth --responses data/ragtruth/response.jsonl --sources data/ragtruth/source_info.jsonl --budget 40
 
 # The red-team cases
-scrutineer redteam --budget 2
+fineprint redteam --budget 2
 ```
 
 Each run writes `results.jsonl` (one line per item, written as items finish), `report.json` and `report.md` to its own

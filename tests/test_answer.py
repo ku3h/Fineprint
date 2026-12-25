@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from scrutineer.answer import (
+from fineprint.answer import (
     ANSWER_SYSTEM,
     HANDOFF_TOOL,
     MAX_QUESTION_CHARS,
@@ -12,8 +12,8 @@ from scrutineer.answer import (
     parse_answer,
     prepare_question,
 )
-from scrutineer.claude import Claude
-from scrutineer.documents import Document, InputError
+from fineprint.claude import Claude
+from fineprint.documents import Document, InputError
 
 from .fakes import FakeCaller, cite, handoff, message, text, thinking
 

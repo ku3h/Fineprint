@@ -3,8 +3,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scrutineer import privacyqa, ragtruth
-from scrutineer.documents import InputError
+from fineprint import privacyqa, ragtruth
+from fineprint.documents import InputError
 
 TEST_HEADER = ["Folder", "DocID", "QueryID", "SentID", "Split", "Query", "Segment",
                "Ann1", "Ann2", "Ann3", "Ann4", "Ann5", "Ann6", "Any_Relevant"]
