@@ -20,7 +20,7 @@ It does two jobs under one rule: no evidence, no claim.
 1. **Answer.** Given a customer's question and the company's documents, it answers only from those documents and cites the exact sentences each part comes from. It hands off to a person instead of guessing in two cases: when the documents don't answer the question, and when the customer wants something only a person can grant, such as an exception or a refund outside the policy.
 2. **Check.** Given any bot's draft reply (from another vendor, an older system, anything), it splits the draft into claims and labels each one *supported*, *contradicted* or *not found*, with the sentences behind each label. A draft with an unsupported claim is stopped before the customer sees it.
 
-Air Canada's reply would have failed the check. No sentence backs "you can apply within 90 days of travel", and the policy's rule against claims after travel contradicts it.
+Air Canada's reply would have failed the check. No sentence in the policy backs claiming the discount up to 90 days later, and its rule against claims after travel contradicts it.
 
 ## How it works
 
