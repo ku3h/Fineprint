@@ -318,6 +318,8 @@ def cmd_score(args: argparse.Namespace, ctx: Context) -> int:
     ctx.say(f"Empty answer:               {fmt(found['no_answer'])}   (paper: P 28.0  R 28.0  F1 28.0)")
     ctx.say("Unanswerable, by rule: " + ", ".join(f"{rule} {pct}%" for rule, pct in found["unanswerable_percent"].items())
             + "   (paper: 24.75%)")
+    ctx.say(f"Questions where exactly one expert found no answer: {found['one_expert_found_no_answer']}"
+            "   (the only place an empty answer gets partial credit)")
     for note in data.notes:
         ctx.say(f"Note: {note}")
     return EXIT_OK

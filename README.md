@@ -29,9 +29,9 @@ the bot filled the gap with something plausible. Sources and the full reasoning 
   answered and honest drafts still pass.
 - **Measurement.** Readers and scorers for two public benchmarks labelled by people, PrivacyQA and RAGTruth.
   PrivacyQA is scored the way its paper scores it, and RAGTruth's reply-level score is counted the way its own script
-  counts it. Headline scores come with 95% bootstrap confidence intervals. Before any model runs, the scorer gets
-  checked against the PrivacyQA paper: from the labels alone, it should give the paper's numbers for human experts and
-  for always handing off.
+  counts it. Headline scores come with 95% bootstrap confidence intervals. The scorer was checked against the
+  PrivacyQA paper before any model ran: from the labels alone it gives the paper's human-expert row exactly
+  (68.8 / 69.0 / 68.9) and its share of unanswerable questions (24.75%).
 - **Cost control.** Every call is priced at the published per-model rates, including each attempt when the API's
   fallback hands a request to another model. `--budget` stops a run from starting new calls once it has spent that
   much, and every response is saved under a hash of the exact request, so a re-run never pays twice.
@@ -53,7 +53,9 @@ Precision, recall and F1 of the cited sentences against the experts'.
 | Always hand off | 28.0 | 28.0 | 28.0 |
 | **Scrutineer** | after the first run | | |
 
-From Ravichander et al., EMNLP 2019, Table 6.
+From Ravichander et al., EMNLP 2019, Table 6. Rescored from the released test file, the experts' row comes out the
+same. Always handing off comes out at 24.8 instead of 28.0: it only earns partial credit on a question where exactly
+one expert found no answer, and the released file has none. Scrutineer's reports show both.
 
 **Checking: RAGTruth question-answering test split** (900 replies written by six models, made-up spans marked by two
 annotators). F1 for finding replies with a made-up claim, and for the made-up characters themselves.

@@ -178,6 +178,7 @@ class CLITest(unittest.TestCase):
         self.assertIn("PrivacyQA test split: 3 questions over 2 policies", out)
         self.assertIn("Experts against each other:", out)
         self.assertIn("Unanswerable, by rule: majority 33.33%", out)
+        self.assertIn("Questions where exactly one expert found no answer: 1", out)
         code, out, _ = self.run_cli("score", "privacyqa", "--data", str(data), "--json")
         self.assertEqual(json.loads(out)["questions"], 3)
 

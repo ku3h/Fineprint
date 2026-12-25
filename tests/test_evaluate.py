@@ -83,7 +83,7 @@ class PrivacyQARunTest(unittest.TestCase):
         self.assertEqual(records["Q2"]["predicted"], [])
         self.assertEqual(records["Q3"]["predicted"], ["10"])
         self.assertEqual(records["Q4"]["status"], "uncited")
-        expected = metrics.mean_prf([
+        expected = metrics.macro_prf([
             metrics.score_against_experts(frozenset({"2"}), privacy_data().questions[0].references),
             metrics.score_against_experts(frozenset(), privacy_data().questions[1].references),
             metrics.score_against_experts(frozenset({"10"}), privacy_data().questions[2].references),
@@ -266,6 +266,7 @@ class HelperTest(unittest.TestCase):
         self.assertEqual(base["questions"], 4)
         self.assertEqual(base["experts_per_question"], {3: 4})
         self.assertEqual(base["unanswerable_percent"], {"majority": 25.0, "all": 0.0, "any": 75.0})
+        self.assertEqual(base["one_expert_found_no_answer"], 2)
 
 
 if __name__ == "__main__":

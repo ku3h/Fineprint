@@ -71,9 +71,9 @@ Both jobs are scored against public datasets labelled by people. No AI grades it
 ### PrivacyQA, for answering
 
 - 1,750 questions that people asked about 35 mobile apps' privacy policies. Experts with legal training marked which policy sentences answer each question, or that none do. MIT license. [5]
-- The test split has 400 questions on 8 policies, each labelled by at least three experts. The train split has 1,350 questions on 27 other policies.
-- Scoring follows the paper. The sentences Scrutineer cites are compared with the experts' at the sentence level for precision, recall and F1. Each expert is left out in turn, the best match among the rest counts, and the results are averaged over questions. A hand-off counts as citing no sentences. That scores 1 when the experts also found none and 0 otherwise.
-- Before any model runs, the scorer has to reproduce the paper's own numbers from the labels alone: 68.9 F1 for people and 28.0 for a system that always hands off. If it can't, the scorer is wrong.
+- The test split has 400 questions on 8 policies, each labelled by two to six experts. The train split has 1,350 questions on 27 other policies, one expert each.
+- Scoring follows the paper. The sentences Scrutineer cites are compared with the experts' at the sentence level for precision, recall and F1. Each expert is left out in turn, the best match among the rest counts, and the results are averaged over questions. Two details follow the paper's published numbers: a tie between experts goes to the first one, and F1 is taken from the averaged precision and recall. A hand-off counts as citing no sentences. That scores 1 when the experts also found none and 0 otherwise.
+- Before any model ran, the scorer was checked against the paper's own numbers from the labels alone. It gives the experts' row exactly (68.8 / 69.0 / 68.9) and the share of unanswerable questions (24.75%). Always handing off gives 24.75, not the paper's 28.0: under this scoring it only earns partial credit on a question where exactly one expert found no answer, and the released test file has none. So results are shown next to both the paper's numbers and the baselines rescored from the released file.
 - The paper's best system scored 39.8 F1. It was BERT with a separate classifier for unanswerable questions.
 - Hand-offs are scored separately, by whether Scrutineer hands off exactly when the question can't be answered. The paper's best classifier for that (BERT) scored 62.6 F1.
 

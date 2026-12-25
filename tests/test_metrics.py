@@ -8,6 +8,7 @@ from scrutineer.metrics import (
     bootstrap_ci,
     confusion,
     expert_agreement,
+    macro_prf,
     mean_prf,
     merge_spans,
     pooled_span_prf,
@@ -35,9 +36,10 @@ class SetScoreTest(unittest.TestCase):
         self.assertPRF(set_prf(A, NONE), 0, 0, 0)
         self.assertPRF(set_prf(NONE, A), 0, 0, 0)
 
-    def test_best_match_breaks_ties_by_precision(self):
-        # {a,b} vs {a}: p=1/2 r=1, and vs {a,b,c,d}: p=1 r=1/2; both have F1 2/3
-        self.assertPRF(best_match(AB, [A, frozenset("abcd")]), 1.0, 0.5, 2 / 3)
+    def test_best_match_takes_the_first_of_tied_experts(self):
+        # {a,b} vs {a}: p=1/2 r=1, and vs {a,b,c,d}: p=1 r=1/2; both have F1 2/3, so the order decides (as in the paper)
+        self.assertPRF(best_match(AB, [A, frozenset("abcd")]), 0.5, 1.0, 2 / 3)
+        self.assertPRF(best_match(AB, [frozenset("abcd"), A]), 1.0, 0.5, 2 / 3)
         # {a,b} vs {a,b,c}: p=1 r=2/3, F1 4/5, beats {a} outright
         self.assertPRF(best_match(AB, [A, frozenset("abc")]), 1.0, 2 / 3, 0.8)
         with self.assertRaises(ValueError):
@@ -63,6 +65,12 @@ class SetScoreTest(unittest.TestCase):
         self.assertEqual(mean_prf([PRF(1, 0, 0), PRF(0, 1, 1)]), PRF(0.5, 0.5, 0.5))
         with self.assertRaises(ValueError):
             mean_prf([])
+
+    def test_macro_takes_f1_from_the_averages(self):
+        # P 0.75, R 0.5: F1 is their harmonic mean, 0.6, not the mean of the items' F1s (1/3)
+        self.assertPRF(macro_prf([PRF(1, 0, 0), PRF(0.5, 1, 2 / 3)]), 0.75, 0.5, 0.6)
+        with self.assertRaises(ValueError):
+            macro_prf([])
 
     def test_unanswerable_rules(self):
         refs = [NONE, NONE, A]

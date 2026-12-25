@@ -43,6 +43,9 @@ PAPERS: dict[str, dict[str, Any]] = {
             "BERT + unanswerable": [44.3, 36.1, 39.8],
             "Human": [68.8, 69.0, 68.9],
         },
+        "note": ("Rescored from the released test file, the human row comes out the same. The empty answer comes out at "
+                 "24.75, not 28.0: it only earns partial credit on a question where exactly one expert found no answer, "
+                 "and the released file has none."),
     },
     "ragtruth": {
         "source": "Niu et al., RAGTruth, ACL 2024 (aclanthology.org/2024.acl-long.585): question answering, test set, precision/recall/F1",
@@ -242,11 +245,13 @@ def _run(benchmark: str, claude: Claude, settings: Settings, out: Path, groups: 
 def label_baselines(questions: Sequence[privacyqa.Question]) -> dict:
     """What the labels alone give, on these questions: expert agreement, the empty answer, and unanswerable rates."""
     multi = [q for q in questions if len(q.references) >= 2]
-    human = metrics.mean_prf([metrics.expert_agreement(q.references) for q in multi]) if multi else None
-    no_answer = metrics.mean_prf([metrics.score_against_experts(frozenset(), q.references) for q in questions])
+    human = metrics.macro_prf([metrics.expert_agreement(q.references) for q in multi]) if multi else None
+    no_answer = metrics.macro_prf([metrics.score_against_experts(frozenset(), q.references) for q in questions])
     return {
         "questions": len(questions),
         "experts_per_question": dict(sorted(Counter(len(q.references) for q in questions).items())),
+        # the only questions where an empty answer gets partial credit (the paper's 28.0 needs some; see PAPERS)
+        "one_expert_found_no_answer": sum(1 for q in multi if sum(1 for r in q.references if not r) == 1),
         "human": human.as_percent() if human else None,
         "no_answer": no_answer.as_percent(),
         "unanswerable_percent": {rule: round(100 * sum(map(test, (q.references for q in questions))) / len(questions), 2)
@@ -269,8 +274,8 @@ def score_privacyqa(questions: Sequence[privacyqa.Question], records: list[dict]
                               "complete": not errors and not not_run}
     if scored:
         per_question = [metrics.score_against_experts(pred, q.references) for q, pred, _ in scored]
-        lo, hi = metrics.bootstrap_ci(per_question, lambda xs: sum(s.f1 for s in xs) / len(xs))
-        report["scores"] = {**metrics.mean_prf(per_question).as_percent(), "f1_ci95": [round(100 * lo, 1), round(100 * hi, 1)]}
+        lo, hi = metrics.bootstrap_ci(per_question, lambda xs: metrics.macro_prf(xs).f1)
+        report["scores"] = {**metrics.macro_prf(per_question).as_percent(), "f1_ci95": [round(100 * lo, 1), round(100 * hi, 1)]}
         answerability = {}
         for rule, test in metrics.UNANSWERABLE_RULES.items():
             counts = metrics.confusion([test(q.references) for q, _, _ in scored], [not pred for _, pred, _ in scored])
@@ -436,7 +441,7 @@ def privacyqa_markdown(report: dict) -> str:
         lines.append(f"| Empty answer, these questions | {n['precision']} | {n['recall']} | {n['f1']} |")
         for name, (p, r, f) in report["paper"]["rows"].items():
             lines.append(f"| Paper: {name} | {p} | {r} | {f} |")
-        lines += ["", f"Paper numbers: {report['paper']['source']}.", "",
+        lines += ["", f"Paper numbers: {report['paper']['source']}. {report['paper']['note']}", "",
                   "Statuses: " + ", ".join(f"{k} {v}" for k, v in sorted(report["statuses"].items())) + "."]
     lines += ["", _cost_line(report)]
     if report["data_notes"]:

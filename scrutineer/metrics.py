@@ -5,7 +5,10 @@ evidence. Each test question has evidence sets from several experts. A
 prediction is scored against every subset of experts that leaves one out,
 using its best match in each subset, and those scores are averaged. Experts
 are scored the same way, each against the others, so the system's number and
-the human number can be compared directly.
+the human number can be compared directly. Two conventions match the paper's
+published numbers: a tie between experts goes to the first one, and the F1
+reported is the harmonic mean of the averaged precision and recall. With them
+the released test file gives the paper's human row (68.8 / 69.0 / 68.9) exactly.
 
 RAGTruth (ACL 2024) labels the made-up parts of model responses. At the
 response level, a response counts as hallucinated if it has any labelled
@@ -55,10 +58,10 @@ def set_prf(predicted: frozenset, reference: frozenset) -> PRF:
 
 
 def best_match(predicted: frozenset, references: Sequence[frozenset]) -> PRF:
-    """The score against the reference it matches best (ties go to higher precision)."""
+    """The score against the reference it matches best by F1. On a tie, the first of them, as the paper does."""
     if not references:
         raise ValueError("no references to score against")
-    return max((set_prf(predicted, ref) for ref in references), key=lambda s: (s.f1, s.precision, s.recall))
+    return max((set_prf(predicted, ref) for ref in references), key=lambda s: s.f1)  # max keeps the first of equals
 
 
 def mean_prf(scores: Sequence[PRF]) -> PRF:
@@ -66,6 +69,12 @@ def mean_prf(scores: Sequence[PRF]) -> PRF:
         raise ValueError("nothing to average")
     n = len(scores)
     return PRF(sum(s.precision for s in scores) / n, sum(s.recall for s in scores) / n, sum(s.f1 for s in scores) / n)
+
+
+def macro_prf(scores: Sequence[PRF]) -> PRF:
+    """Precision and recall averaged over items, and the F1 of those two averages: PrivacyQA's reported numbers."""
+    mean = mean_prf(scores)
+    return PRF(mean.precision, mean.recall, _f1(mean.precision, mean.recall))
 
 
 def score_against_experts(predicted: frozenset, references: Sequence[frozenset]) -> PRF:
