@@ -5,7 +5,12 @@ policy sentence). Columns: Folder, DocID, QueryID, SentID, Split, Query,
 Segment, then Label (train) or Ann1 to Ann6 and Any_Relevant (test). Labels
 are Relevant, Irrelevant or None, and None means "don't count this". Each
 question's rows cover its policy's sentences, so the policies are rebuilt
-from the rows, in SentID order.
+from the rows, in sentence order.
+
+The real files give every question its own copy of the SentIDs
+("<QueryID>_<n>"), though the policy text is the same for each question. So a
+sentence is keyed by its n, and each policy is built once, not once per
+question. A different text for the same sentence of a policy stops the load.
 
 Anything surprising stops the load with the line numbers involved, unless
 skip_bad_rows is set, in which case bad rows are left out and listed in the
@@ -27,6 +32,7 @@ _LABELS = {"relevant": True, "irrelevant": False, "none": None}
 _TRUE = {"true", "1", "yes", "relevant"}
 _FALSE = {"false", "0", "no", "irrelevant", ""}
 _SHOWN = 5
+_NUMBER = re.compile(r"[0-9]+")
 
 
 def natural_key(text: str) -> tuple:
@@ -35,13 +41,20 @@ def natural_key(text: str) -> tuple:
     return tuple(int(p) if i % 2 else p for i, p in enumerate(parts))
 
 
+def sentence_key(query_id: str, sent_id: str) -> str:
+    """A sentence's ID across its whole policy: n for a SentID of the form "<QueryID>_<n>", otherwise the SentID."""
+    prefix = query_id + "_"
+    rest = sent_id[len(prefix):]
+    return rest if sent_id.startswith(prefix) and _NUMBER.fullmatch(rest) else sent_id
+
+
 @dataclass(frozen=True)
 class Question:
     doc_id: str
     query_id: str
     text: str
     references: tuple[frozenset[str], ...]
-    """One evidence set per expert: the SentIDs they marked relevant. An empty set means they found no answer."""
+    """One evidence set per expert: the sentences they marked relevant (see sentence_key). Empty means they found no answer."""
 
 
 @dataclass(frozen=True)
@@ -120,6 +133,7 @@ def _read(path: Path, reader, skip_bad_rows: bool) -> Dataset:
         if not doc_id or not query_id or not sent_id:
             flag("is missing a DocID, QueryID or SentID", line)
             continue
+        sent_id = sentence_key(query_id, sent_id)
         labels = [row[col[c]].strip().lower() for c in label_columns]
         if any(v not in _LABELS for v in labels):
             flag("has a label that isn't Relevant, Irrelevant or None", line)

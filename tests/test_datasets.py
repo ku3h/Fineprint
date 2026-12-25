@@ -93,6 +93,29 @@ class PrivacyQATest(unittest.TestCase):
                 with self.assertRaises(InputError):
                     self.load(tsv(rows))
 
+    def test_each_question_has_its_own_copy_of_the_sentence_ids(self):
+        # As in the real files: SentID "<QueryID>_<n>", and the same policy text under every question
+        header = ["Folder", "DocID", "QueryID", "SentID", "Split", "Query", "Segment", "Label"]
+        policy = ["We collect your email.", "We share data with partners.", "You can delete your account."]
+        rows = []
+        for qid, question, answer in (("Acme _1_0", "Do you share my data?", 1), ("Acme _1_1", "Can I delete it?", 2)):
+            for n, segment in enumerate(policy):
+                rows.append(["f/acme", "Acme _1", qid, f"{qid}_{n}", "train", question, segment, R if n == answer else I])
+        data = self.load(tsv(rows, header))
+        self.assertEqual(data.policies["Acme _1"].ids, ("0", "1", "2"))  # built once, not once per question
+        self.assertEqual([q.references for q in data.questions], [(frozenset({"1"}),), (frozenset({"2"}),)])
+        self.assertEqual(data.notes, ())
+        rows[4][6] = "We sell data to partners."  # the second question's copy of sentence 1 says something else
+        with self.assertRaisesRegex(InputError, r"different text for a SentID seen before \(line 6\)"):
+            self.load(tsv(rows, header))
+
+    def test_sentence_key(self):
+        self.assertEqual(privacyqa.sentence_key("Q1", "Q1_3"), "3")
+        self.assertEqual(privacyqa.sentence_key("Q1", "Q10_3"), "Q10_3")  # another question's prefix
+        self.assertEqual(privacyqa.sentence_key("Q1", "3"), "3")
+        for odd in ("Q1_", "Q1_3a", "Q1_\u00b2", "Q1_\u0663"):  # nothing, letters, superscript and Arabic digits
+            self.assertEqual(privacyqa.sentence_key("Q1", odd), odd)
+
     def test_identical_repeats_are_ignored(self):
         rows = test_rows()
         rows.append(list(rows[0]))
